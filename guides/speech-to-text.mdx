@@ -4,46 +4,58 @@ sidebarTitle: "Speech to text"
 description: "Get accurate transcripts: clean input, language hints, speaker labels, timestamps and accuracy tiers."
 ---
 
-How to get accurate transcripts from AudioPod speech-to-text: send clean audio, set the language when you know it, and tell it how many speakers to expect.
+How to get accurate transcripts from AudioTranscribe, AudioPod's speech-to-text: send clean audio, set the language when you know it, and pick the accuracy tier that fits the recording.
 
 ## Start with clean audio
 
 Accuracy depends on the recording more than on any setting.
 
 - Record close to the microphone, in a quiet room.
-- Avoid background music under speech. If there is some, run noise reduction first, or separate the vocals with stem separation and transcribe those.
-- One speaker per microphone helps speaker labels when people talk over each other.
-- Send the original file rather than a heavily compressed copy.
+- Avoid music under speech. If there is some, run noise reduction first, or separate the vocals with stem separation and transcribe those.
+- Send the original file, not a heavily compressed copy. A low-bitrate MP3 loses the detail that tells similar words apart.
+- A file that can't be decoded is refused before anything is charged. If that happens, play it back locally and re-export it.
 
 ## Set the language
 
-- Pass `language` as an ISO 639-1 code (`en`, `es`, `de`, …) when you know it. This avoids a wrong guess on short clips or strong accents.
+- Pass `language` as an ISO 639-1 code (`en`, `es`, `de`, …). A name such as `Spanish` also works. Regional codes such as `pt-BR` are read as the base language (`pt`).
+- Set it whenever you know it. Short clips and strong accents are where automatic detection guesses wrong.
 - Leave it out to detect the language automatically.
+- For a conversation that switches between languages, set `language: "multi"` on the Premium tier.
+
+## Pick an accuracy tier
+
+- **Standard** is the default. Omit `model_type`. Fast, with word timestamps, on every plan.
+- **Premium** (`model_type: "premium"`) gives the highest accuracy, with punctuation, number formatting and real per-word confidence. It needs a paid plan; see [audiopod.ai/pricing](https://audiopod.ai/pricing).
+- Premium covers English, Spanish, French, German, Italian, Portuguese, Dutch, Russian, Hindi and Japanese. Audio in any other language is transcribed on Standard automatically.
 
 ## Speaker labels
 
-- Set `enable_speaker_diarization: true` to label who said what.
-- If you know the number of speakers, set `min_speakers` and `max_speakers` (each 1 to 20, and `max_speakers` at least `min_speakers`). For a two-person interview, set both to 2.
-- `min_speakers` and `max_speakers` work only with speaker labels turned on.
-- On the Premium accuracy tier, `model_type: "premium-diarized"` gives speaker labels built in.
+- Set `enable_speaker_diarization: true` to label who said what (`SPEAKER_00`, `SPEAKER_01`, …). You don't need to choose a `model_type` as well.
+- The number of speakers is detected automatically. `min_speakers` and `max_speakers` (1 to 20) are currently ignored; speakers are detected automatically.
+- Speaker labels work in the ten Premium languages above. In other languages every line comes back under one speaker.
+- Long recordings are processed in parts of about 10 minutes, and labels are not matched across parts. On a long multi-speaker recording, check that `SPEAKER_01` is the same person throughout.
+- When you need a fixed speaker count, labels that hold across a long recording, or one audio file per speaker, use [AudioDiarize](https://docs.audiopod.ai/guides/speaker-separation).
+- Leave speaker labels off for single-speaker audio. It is faster.
 
 ## Timestamps and confidence
 
 - `enable_word_timestamps` (on by default) returns a start and end time for every word, useful for captions and read-along.
-- `enable_confidence_scores` (on by default) returns how sure the transcript is about each word. Low-confidence words are the ones to check by hand.
-
-## Accuracy tiers
-
-- **Standard** is the default. Omit `model_type`.
-- **Premium** (`model_type: "premium"`) gives the highest accuracy, with punctuation and per-word confidence. It needs a paid plan; see [audiopod.ai/pricing](https://audiopod.ai/pricing).
+- `enable_confidence_scores` (on by default) returns a score for each segment and word. On Premium it is a real per-word score, so low-confidence words are the ones to check by hand.
 
 ## Names and jargon
 
-There is no custom-vocabulary or word-boost option. Unusual names, brands and technical terms may be spelled wrong. To get them right:
+The transcription jobs have no custom-vocabulary or word-boost option. Unusual names, brands and technical terms may be spelled wrong. To get them right:
 
 - Use the Premium tier for hard material.
 - Correct names in the transcript editor, or with a find-and-replace on the result.
+- For short clips sent with an API key to `POST /api/v1/audio/transcriptions`, pass `prompt` with the names and terms spelled the way you want them, for example `AudioPod, Kubernetes, Dr. Nguyen`. Write it in the language of the audio.
 
-## Batches
+## Limits
 
-Up to 15 files per transcription job. Long recordings are split and processed in parts for you.
+- Up to 15 files or links per job.
+- Each upload up to 1 GB, and 8 GB per job. Each source up to 15 hours.
+- On the Free plan, a job can be up to 30 minutes and 500 MB. Paid plans allow longer files; see [audiopod.ai/pricing](https://audiopod.ai/pricing).
+
+## Translate speech to English
+
+`POST /api/v1/audio/translations` transcribes a short clip and returns English text, with the same `json`, `text`, `srt`, `vtt` and `verbose_json` formats. English audio comes back as transcribed. After translation, subtitle formats hold one cue for the whole clip, because the original timings no longer fit the English text. For a timed transcript, transcribe in the source language instead.

@@ -1,0 +1,50 @@
+---
+title: "Audio reader best practices"
+sidebarTitle: "Audio reader"
+description: "Readable pages and clean text, choosing a voice, cost estimates, embedding and webhooks."
+---
+
+How to turn articles and posts into clean listenable audio with AudioPod Audio Reader: send a readable page or clean text, pick the right voice, and check the cost before you start.
+
+## Send a page it can read
+
+Give Audio Reader a link (`url`) or the text itself (`content`).
+
+- A link works for ordinary public article pages. AudioPod pulls out the article and leaves menus, ads and footers behind.
+- Pages behind a login or paywall, and pages that only load their text with scripts, can't be read. Copy the article text and send it as `content` instead.
+- Send `content` when you want exact control over what is read. It can be up to 300,000 characters.
+- Add a `title` when you send text; for a link, the page's own title is used if you leave it out.
+
+## Clean the text
+
+Audio Reader narrates your text as written. It does not perform direction or sound tags, so what you send is what the listener hears.
+
+- Citation markers such as `[12]`, `[3–5]` and `[...]` are removed for you.
+- Other text in square brackets, such as `[sic]` or `[Photo: Agency]`, is read aloud as ordinary words. Remove captions, credits and notes you don't want heard.
+- Remove "Share this", "Subscribe" and similar page clutter when you paste text.
+- Keep paragraph breaks. They give natural pauses between ideas.
+- Write ambiguous numbers, dates and abbreviations the way they should be said.
+
+For directed delivery, sound effects or inline pronunciation, use [text to speech](https://docs.audiopod.ai/guides/text-to-speech) instead.
+
+## Pick the voice
+
+- **Free voices** cost nothing to use.
+- **Premium voices** and your own custom voices sound more natural and are charged by the length of the article.
+- Choose a calm, clear voice for long reads. A voice that is exciting for ten seconds can be tiring for ten minutes.
+- A custom voice reads in the language of the article unless the voice has its own language set.
+
+## Check the cost first
+
+Call `POST /api/v1/reader/estimate` with the same `url` or `content` and `voice` you plan to use. It's free.
+
+- `is_premium: false` means the voice is free.
+- `measured: false` means the page couldn't be fetched in advance, so the figure is a baseline. If a link can't be measured, it usually can't be read either: send the text as `content`.
+
+## Publish and embed
+
+- Create the job with `POST /api/v1/reader/generate`, then check `GET /api/v1/reader/{job_id}` until it completes.
+- Each finished article has a share page and an embed code for your site. Set `show_branding: false` to hide AudioPod branding on the player.
+- Set `webhook_url` to get a `job.completed` notification with the audio and embed links when the audio is ready. The notification is sent once, so also poll the job if you depend on it.
+
+Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).

@@ -1,0 +1,51 @@
+---
+title: "Noise reduction best practices"
+sidebarTitle: "Noise reduction"
+description: "Speech-only input, quality modes, testing a sample and what the cleaned file contains."
+---
+
+How to get clean speech out of AudioPod Noise Reduction: send speech recordings, pick the quality mode for the job, and check a short sample before you process hours of audio.
+
+## Made for speech
+
+Noise Reduction removes background noise and restores clarity in spoken audio: podcasts, interviews, voice-overs, lectures, calls.
+
+- It is not a music tool. On a song, it treats the instruments as noise. To clean up or isolate a vocal in music, use stem separation.
+- To pull one speaker away from other voices, use [speaker separation](https://docs.audiopod.ai/guides/speaker-separation). Other people talking are speech, not noise.
+
+## Pick a quality mode
+
+Set `quality_mode` (case-insensitive). Every mode removes background noise and improves clarity.
+
+- `balanced`: the fastest. Good for drafts, rough cuts and lightly noisy audio.
+- `studio` (the default): broadcast and podcast quality. The right choice for most recordings.
+- `ultra`: the highest fidelity, restoring lost high frequencies. Use it for thin, muffled or phone-quality recordings.
+
+Any other value is refused with `422` before anything is uploaded or charged. Signed in to the web app, `POST /api/v1/denoiser/quote` shows the credit cost of a mode before you start (API keys pay API pricing). Plans and credits: [audiopod.ai/pricing](https://audiopod.ai/pricing).
+
+## Test before the whole file
+
+1. Cut a 30-second piece with the loudest noise in it. The media converter can trim it for you.
+2. Run it in the default mode and listen on headphones.
+3. If the voice sounds thin or artificial, try `balanced`. If it still sounds muffled, try `ultra`.
+4. Then process the full recording.
+
+## Get the best input
+
+- Record as clean as you can. Noise reduction does the most with steady noise such as hum, hiss, fans and air conditioning. When a sudden loud sound covers a word, the word can't be recovered.
+- Avoid clipping (distortion when the voice is too loud). Clipped speech can't be fully restored.
+- Send the original file, not a heavily compressed copy.
+- Run noise reduction once, on the original. Running it again on its own output adds artifacts rather than removing more noise.
+- Clean the audio before you transcribe, clone a voice or separate speakers. Each works better on clean speech.
+
+## What you get back
+
+- A WAV file at the sample rate of your input.
+- The output is mono. Stereo input is mixed down to one channel.
+- For a video, only the audio comes back. Put it back into the video in your editor.
+
+## Inputs and limits
+
+- Upload a file or pass a `url` (one or the other, not both).
+- Common audio and video formats are accepted, including WAV, MP3, FLAC, M4A, AAC, OGG, WebM, MP4, MOV and MKV.
+- Uploads up to 500 MB. On the Free plan, a job can be up to 30 minutes. Paid plans allow longer files; see [audiopod.ai/pricing](https://audiopod.ai/pricing).

@@ -4,15 +4,45 @@ sidebarTitle: "Text to speech"
 description: "Fix pronunciation with inline IPA, direct the delivery with direction and sound tags, add pauses, switch language, and set speed in AudioPod TTS."
 ---
 
-How to get the best out of AudioPod TTS: fix pronunciation, direct the delivery, add pauses, and set speed and language. Everything here goes inline in the text you send, in the web editor or through the API.
+How to get the best out of AudioSonic text to speech: pick a voice that fits, write for the ear, fix pronunciation, direct the delivery, and set speed and language. Everything here goes inline in the text you send, in the web editor or through the API.
+
+## Start with the right voice
+
+The voice matters more than any markup. A calm voice won't sound thrilled however you direct it.
+
+- Pick a voice whose natural range fits the job: warm for stories, crisp for explainers, bright for ads.
+- A custom voice copies the energy, pace and warmth of the sample it was made from. For a livelier voice, make it from a livelier sample. See the [voice cloning guide](https://docs.audiopod.ai/guides/voice-cloning).
+- Listen to a short line in two or three voices before a long render.
 
 ## Which voices perform markup
 
-- **Expressive voices** (most catalog voices, and custom voices cloned for expressive speech) perform everything on this page.
+- **Expressive voices** (most catalog voices, designed voices, and custom voices cloned for expressive speech) perform everything on this page.
 - **Other catalog voices** follow a leading direction. Sound tags and inline IPA are removed before speaking, so they are never read aloud. Language switches and spell-outs are refused.
 - **Some custom voices** perform no markup. Directions, language switches and spell-outs are refused, and sound tags or IPA may be read as text. Test a short line first.
 
 In the web editor, options a voice can't perform are switched off. Over the API, a request with markup the voice can't perform is refused with `422` and code `MARKUP_NOT_AVAILABLE`, before anything is charged.
+
+## Write for the ear
+
+Punctuation is the first pacing tool. Use it before you reach for tags.
+
+- End every sentence with punctuation. A full stop gives a longer pause than a comma.
+- Short sentences sound urgent. Longer sentences sound calm and measured.
+- An ellipsis (`...`) trails off or hesitates. An exclamation mark adds energy.
+- For conversation, filler words (`well`, `um`, `you know`) and contractions sound natural. Leave them out of narration, news and support messages.
+- Leave out markdown, bullets and emoji. Write the text the way it should be said.
+
+Do: `Wait... did you hear that? Someone's at the door!`
+Don't: `**Wait** - did you hear that?? 😱`
+
+## Numbers, dates and abbreviations
+
+AudioPod reads numbers, dates, times, currency and symbols as words by default (`text_normalization` is on). `2+2=4` is read "two plus two equals four".
+
+- Write ambiguous values the way they should be said. `01/02/2026` could be January or February: write `January 2, 2026`.
+- Spell out abbreviations and uncommon acronyms if they should be read as words, or use a spell-out tag (below) if they should be read letter by letter.
+- Read account numbers and codes digit by digit with `<verbatim>`.
+- If you turn normalization off (`"text_normalization": false`), write every number, date and symbol as words yourself: `twenty-three`, `March fifteenth`, `version three point two`.
 
 ## Pronunciation
 
@@ -26,7 +56,7 @@ Welcome to /kriːt/, the beautiful island.
 
 - One word per slash pair. `/kriːt/` works; `/ðə kriːt/` does not.
 - No spaces or slashes inside, and at most 80 characters.
-- English IPA only. Other alphabets such as ARPAbet are not understood.
+- English IPA only. Other alphabets such as ARPAbet or CMU dictionary codes are not understood.
 - Replace the word, don't add the IPA next to it: `Crete /kriːt/` says it twice.
 
 Do: `I /rɛd/ the book yesterday.`
@@ -40,6 +70,8 @@ Ask any AI assistant ("What is the English IPA for Crete?"), or use [toPhonetics
 
 In the text-to-speech editor, save a word and its IPA once and every later generation uses it. You can keep up to 500 entries, each optionally case-sensitive. Text inside other markup is left alone, and you are billed for your original word, not the IPA. You manage the dictionary in the web app, and it applies to every render on your account, including API calls. Inline IPA in a request overrides it for that request.
 
+Start small: add brand names, people and places first, then add words as you hear them go wrong.
+
 ## Direction
 
 ### Free-text directions
@@ -50,12 +82,27 @@ Start a passage with a direction in square brackets. It applies to the text that
 [whispering, tense] Don't move. Someone's here.
 ```
 
-- Write it in English, lowercase, in a few plain words: mood, pace, volume, pitch, style.
-- Keep it short. A bracket of more than 120 characters is not a direction: it is read aloud and billed.
+- Write it in English, lowercase, in a few plain words.
+- Combine two or three qualities, such as mood, pace, volume, pitch or manner. `[sad]` gives one cue; `[sadly, slow, in a low hushed voice]` gives a full picture.
+- Match the words. A cheerful direction on sad news sounds wrong and lowers quality.
 - Combine, but don't contradict: `[slow and warm]`, not `[slow, fast]`.
+- Keep it short. A bracket of more than 120 characters is not a direction: it is read aloud and billed.
 - Directions are not billed as speech.
 
 Phrasings that work well: `[say this excitedly, with rising energy]`, `[say this slowly and deliberately, letting each word land]`, `[whisper this, as if sharing a secret]`, `[read this like a bedtime storyteller, calm and cozy]`.
+
+### Direct only where the delivery changes
+
+A direction lasts until the next one, so one direction can cover a whole passage. Adding a new direction to every sentence makes the read uneven. Add one when the mood actually shifts.
+
+Do:
+
+```text
+[calm, warm] The house was quiet. The fire had burned low. Everyone was asleep.
+[sudden, alarmed] Then the window shattered.
+```
+
+Don't: `[calm] The house was quiet. [calm] The fire had burned low. [calm] Everyone was asleep.`
 
 ### Style tags
 
@@ -73,7 +120,7 @@ These one-word styles are recognised as directions:
 
 ### Sound tags
 
-Put a sound anywhere in a line. It is performed, not spoken:
+Put a sound anywhere in a line. It is performed, not spoken, and it doesn't change the delivery around it:
 
 `[laugh]` `[chuckle]` `[sigh]` `[breathe]` `[gasp]` `[yawn]` `[cough]` `[clear throat]` (or `[clear_throat]`) `[cry]` `[groan]`
 
@@ -81,7 +128,7 @@ Put a sound anywhere in a line. It is performed, not spoken:
 That's hilarious [laugh] okay, where were we?
 ```
 
-The most dependable are `[laugh]`, `[sigh]`, `[breathe]`, `[chuckle]`, `[gasp]` and `[clear throat]`.
+The most dependable are `[laugh]`, `[sigh]`, `[breathe]`, `[chuckle]`, `[gasp]` and `[clear throat]`. Leave sounds out of support messages and technical explainers.
 
 ### Unknown tags are spoken
 
@@ -111,7 +158,7 @@ Use a supported language code such as `es-ES`, `fr-FR` or `de-DE`. Language sect
 Your booking reference is <verbatim>AHAA7771Z</verbatim>.
 ```
 
-The text inside is read character by character, up to 120 characters. `<say-as interpret-as="verbatim">…</say-as>` works the same way.
+The text inside is read character by character, up to 120 characters. `<say-as interpret-as="verbatim">…</say-as>` works the same way. A spell-out always reads numbers naturally, even if you turned normalization off.
 
 ### Emphasis
 
@@ -126,19 +173,35 @@ Tags must be spelled exactly as shown, with nothing extra inside the angle brack
 
 ### No full SSML
 
-AudioPod TTS supports only the tags on this page. Other SSML tags such as `<prosody>`, `<emphasis>`, `<phoneme>` or `<speak>` are not supported. Use speed, directions and `*emphasis*` instead.
+AudioSonic supports only the tags on this page. Other SSML tags such as `<prosody>`, `<emphasis>`, `<phoneme>` or `<speak>` are not supported. Use speed, directions and `*emphasis*` instead.
 
 ## Speed, language and delivery settings
 
 - **`speed`**: the API accepts 0.25 to 4.0 (default 1.0). Expressive voices perform 0.5 to 1.5; values outside that range are clamped to it. For a natural read, stay between 0.8 and 1.2 and use directions for pace.
-- **`language`**: a language code such as `en`, `es` or `fr-FR`. Omit it and the language is detected from the text. Set it for short or ambiguous text.
-- **`generation_params`** (JSON): `delivery_mode` is `stable`, `balanced` or `creative`; `text_normalization` (true or false) reads numbers and dates naturally; `timestamp_type` is `word` or `character`.
+- **`language`**: a language code such as `en`, `es` or `fr-FR`. Omit it and the language is detected from the text. Set it for short or ambiguous text, and whenever a voice speaks a language other than its own.
+- **`generation_params`** (JSON):
+  - `delivery_mode`: `stable` keeps every take close and predictable (good for support lines and long series), `creative` gives a wider emotional range (good for stories and demos), and `balanced` sits between them. Omit it for the voice's standard read.
+  - `text_normalization` (true or false, default true): reads numbers and dates naturally. See above.
+  - `timestamp_type`: `word` or `character`.
 - **Length**: up to 20,000 characters per API request, and 5,000 in the web editor. Split long scripts at paragraph breaks and give each part its own direction. For full books, use Audiobook Studio.
+
+## If you generate the text with AI
+
+When an AI assistant writes the script for you, ask it to:
+
+- write numbers, dates and symbols as words, with no markdown, bullets or emoji;
+- mark emphasis with single asterisks and use punctuation for pauses and hesitation;
+- put a direction in square brackets only where the mood changes;
+- use only the sound tags listed on this page, spelled exactly.
+
+Give it your list of hard words with their IPA, so it can write them in place.
 
 ## Checklist
 
-- Choose an expressive voice if you need directions, sounds or IPA.
-- Put one direction at the start of a passage, and `[reset]` to go back.
+- Choose a voice that fits, and an expressive voice if you need directions, sounds or IPA.
+- Use punctuation for pacing before you add tags.
+- Write ambiguous numbers and dates the way they should be said.
+- Put one direction at the start of a passage, combine two or three qualities, and `[reset]` to go back.
 - Use only the listed sound tags, spelled exactly.
 - Replace a hard word with its IPA, one word per slash pair.
 - Use `*single*` asterisks for emphasis.

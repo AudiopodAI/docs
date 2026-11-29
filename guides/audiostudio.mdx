@@ -1,0 +1,68 @@
+---
+title: "AudioStudio best practices"
+sidebarTitle: "AudioStudio"
+description: "Asking the studio assistant, checking its plan, mixing, mastering for a destination and exporting."
+---
+
+How to get a finished mix out of AudioStudio, AudioPod's browser audio editor: bring your audio in, ask the studio assistant for what you want in plain words, check its plan, and master for where the track is going.
+
+## Bring your audio in
+
+- Open a finished track, stem split or recording in AudioStudio with **Open in Studio**, or add audio from your library inside the editor.
+- Each stem lands on its own track, so you can mix the parts separately.
+- Projects save as you work. Each project has a storage limit for its audio; remove audio you no longer use to free space.
+
+## Ask the studio assistant
+
+Everything the assistant does happens live in your project, step by step, where you can see it. Open the AI panel's **Chat** tab, or press ⌘K and choose **Ask the studio assistant…**.
+
+Say what you want the result to be, not which buttons to press.
+
+Do: `Split the song into stems, bring the vocals up a little, add some reverb to the vocals and master it for Spotify.`
+Don't: `Do the vocals thing.`
+
+- Name tracks, clips or markers as they appear in your project: `the drums track`, `the clip at 1:20`.
+- Give positions in seconds or by marker: `add a marker called Chorus at 45 seconds`.
+- Use relative words for levels: `a little louder`, `much less drums`. On stems, the assistant keeps the song's own balance and never pushes a fader above unity.
+- One request can hold several steps, up to 24. Put them in the order you would do them.
+
+### Check the plan
+
+The assistant answers with a plan: a list of steps and what each costs.
+
+- Free steps (editing, mixing, effects, mastering, export) run straight away.
+- Steps that use credits, such as **split into stems**, **noise removal** or **transcription**, wait for you to press **Run plan**, which shows the total. A plan can hold up to 8 paid steps.
+- **Bounce** always asks you first, because it replaces a track's clips with one rendered clip.
+- When a plan finishes, **Undo plan** reverses it.
+
+## Mix
+
+- Mute, solo, volume (0 to 1.5, where 1 is unchanged) and pan (-1 hard left to 1 hard right) are set per track.
+- Effects: EQ, compressor, reverb, delay, gate, limiter, chorus, distortion, filter, gain, flanger, phaser, pitch shift, stereo width and autotune.
+- For one shared reverb across several tracks, add a bus and send the tracks to it rather than putting reverb on each.
+- Volume and pan ramps work for fades and moves: `fade the music out over the last 10 seconds`.
+- Freeze a heavy track to make playback lighter. Unfreeze it to edit again.
+
+## Clean up speech
+
+For voice-over and podcasts, ask for `clean up the speech on the voice track`. The assistant can remove background noise and hesitation sounds (um, uh, erm, ah), and, if you ask, filler phrases such as "like" and "you know".
+
+## Master for where it is going
+
+Master last, after every edit and clean-up. Name the destination and the assistant sets the loudness to match:
+
+| Destination | Loudness |
+|---|---|
+| Spotify | -14 LUFS |
+| Apple Music | -16 LUFS |
+| Podcast | -16 LUFS |
+| Broadcast | -23 LUFS |
+
+The mastering panel also shows live loudness and peak meters if you want to master by hand.
+
+## Export
+
+- Export the mix as MP3, WAV or FLAC. Use WAV or FLAC if you will process it further.
+- Ask for stems too and you get one ZIP with the mix plus a file per track and per bus. Fully muted tracks are left out.
+
+Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).

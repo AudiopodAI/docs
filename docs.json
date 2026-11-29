@@ -36,11 +36,38 @@
             "group": "Best practices",
             "icon": "lightbulb",
             "pages": [
-              "guides/text-to-speech",
-              "guides/audiobook-narration",
-              "guides/speech-to-text",
-              "guides/music",
-              "guides/voice-cloning"
+              {
+                "group": "Speech and voice",
+                "pages": [
+                  "guides/text-to-speech",
+                  "guides/voice-cloning",
+                  "guides/voice-design",
+                  "guides/voice-changer",
+                  "guides/audiobook-narration",
+                  "guides/podcast",
+                  "guides/audio-reader",
+                  "guides/audio-stories"
+                ]
+              },
+              {
+                "group": "Analysis and clean-up",
+                "pages": [
+                  "guides/speech-to-text",
+                  "guides/speaker-separation",
+                  "guides/noise-reduction",
+                  "guides/media-converter"
+                ]
+              },
+              {
+                "group": "Music",
+                "pages": [
+                  "guides/music",
+                  "guides/stem-separation",
+                  "guides/audio-to-midi",
+                  "guides/audiostudio",
+                  "guides/auto-dj"
+                ]
+              }
             ]
           },
           {

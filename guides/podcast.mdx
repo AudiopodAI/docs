@@ -1,0 +1,55 @@
+---
+title: "Podcast best practices"
+sidebarTitle: "Podcast"
+description: "Sources, topic and briefing, distinct speakers, reviewing the script and fixing single lines."
+---
+
+How to get a podcast episode that sounds like a real conversation out of AudioPod Podcast Studio: give it good source material, define distinct speakers, review the script, and fix single lines instead of re-rendering the episode.
+
+## How an episode is made
+
+1. Create a project with a topic, speakers and a target length.
+2. Add sources (optional), then generate an outline.
+3. Generate the script from the outline and edit it.
+4. Check the estimate, then render the audio.
+
+Each step is a separate call, so you can review and edit before you spend credits on audio.
+
+## Ground it in sources
+
+An episode built on real material is more specific and more accurate than one built on a topic alone.
+
+- Add sources with `POST /api/v1/podcast/projects/{project_id}/sources`: a document (PDF, DOCX, DOC, EPUB, TXT or Markdown, up to 100 MB), pasted text, a web page link, or a video link.
+- Prefer clean text. Pasted text or a DOCX beats a PDF with headers, footers and page numbers.
+- For large documents, upload first with `POST /api/v1/uploads/presign` and pass `upload_id` rather than `file`.
+
+## Set up the project
+
+- **`topic`** (up to 500 characters): say what the episode is about and for whom. `How small bakeries can price for profit, for first-time owners` beats `bakery pricing`.
+- **`briefing`** (up to 2,000 characters): the angle, the tone and anything to avoid. This is where to say "keep it practical" or "no jargon".
+- **`key_points`**: the specific points the episode must cover.
+- **`language`**: the language the episode is written and spoken in. Speakers use it unless you set a speaker's own `language`.
+- **`target_duration_minutes`** (5 to 60): the length you want. It sets how many segments and turns the script gets.
+
+## Define distinct speakers
+
+- 1 to 4 speakers, each with a different name. One speaker gives a solo episode; two is the classic host-and-guest format.
+- Give each a `role`: `Host`, `Expert`, `Guest` or `Narrator`.
+- Use `personality` and `backstory` (each up to 2,000 characters) to make speakers sound different from each other. `A skeptical former chef who pushes back on easy answers` gives the script something to work with; `friendly` does not.
+- Pick voices that contrast in pitch or tone so listeners can tell speakers apart. If you don't pick a voice, AudioPod casts one that fits the speaker's role and language. Your custom voices work here too.
+
+## Review the script before you render
+
+- Generate the outline with `POST .../outline/generate` and adjust its segments first. A good outline gives a good script.
+- Generate the script with `POST .../transcript/generate`, then read it. Replace it with `PUT .../transcript` if you want to rewrite turns yourself.
+- Each turn can be up to 2,000 characters. Shorter turns, with reactions and follow-up questions, sound more like a conversation than long alternating speeches.
+- Write turns as plain speech. Leave stage directions and bracketed cues out of the text; they are not part of the podcast script format.
+- Spell names and numbers the way they should be said if they could be read more than one way.
+
+## Render and fix
+
+- Check the cost first with `GET .../audio/estimate`. It's free.
+- Render with `POST .../audio/generate`.
+- To fix one line, use `POST .../dialogue/regenerate` with the `dialogue_id`, and pass `new_text` if you want to change the words. Only that line is re-voiced. Wait for a full render to finish before you regenerate a line.
+
+Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).
