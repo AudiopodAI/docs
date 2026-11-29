@@ -4,7 +4,7 @@ sidebarTitle: "Voice cloning"
 description: "Record a clean sample, add a transcript, and test a new custom voice before you rely on it."
 ---
 
-How to get a custom voice that sounds like the speaker: record a clean sample, give it the transcript, and test it before you use it at length.
+How to get an AudioSonic custom voice that sounds like the speaker: record a clean sample in the style you want, give it the transcript, and test it before you use it at length.
 
 ## Consent first
 
@@ -12,26 +12,38 @@ Only clone your own voice, or a voice whose speaker has given you explicit permi
 
 ## Record a clean sample
 
-- **Length**: each sample must be 5 to 60 seconds of speech. 10 to 30 seconds of clear speech works well.
-- **Room**: quiet, with no music, echo or other voices.
-- **Delivery**: speak naturally, at your normal pace and volume, in the style you want the voice to have. A flat reading gives a flat voice.
-- **Microphone**: keep a steady distance and avoid clipping (distortion when you speak loudly).
+- **Length**: each sample must be 5 to 60 seconds of speech. 10 to 15 seconds of clear, continuous speech is the sweet spot (see "Help it along" for why).
+- **Room**: quiet, with no music, echo or other voices. A small room with soft furnishings beats a large bare one.
+- **Microphone**: keep a steady distance, avoid clipping (distortion when you speak loudly), and avoid handling noise, breath pops and keyboard clicks.
 - **One speaker only.** If your recording has other voices or music, clean it first with speaker separation or noise reduction.
+- AudioPod reduces light background noise in the sample for you, but it can't rebuild a voice buried under music or echo. A clean recording always wins.
+
+## The sample sets the style
+
+A custom voice copies the energy, pace, warmth and accent of its sample. It does not invent a range the sample doesn't have.
+
+- Speak naturally, at your normal pace and volume, **in the style you want the voice to have**. A flat reading gives a flat voice.
+- For an expressive voice, record with real feeling: tell a short story, react, ask a question.
+- For a narrator, read a passage of prose calmly and clearly.
+- Children's voices and strong regional accents are the hardest to capture. Expect to try more than one take.
+
+Don't have a recording, or need a voice that doesn't exist? Use [voice design](https://docs.audiopod.ai/guides/voice-design) to create one from a description.
 
 ## Help it along
 
 - **Transcript**: type exactly what the sample says. This improves accuracy.
-- **More samples**: you can add up to 5 samples, but they are not combined. The longest one is used, and only about its first 15 seconds, so make your longest take your cleanest.
-- **Language**: record in the language you mainly want the voice to speak.
+- **More samples**: you can add up to 5 samples, but they are not combined. The longest one is used, and only about its first 15 seconds, so make your longest take your cleanest and put your best speech at the start.
+- **Language**: record in the language you mainly want the voice to speak, and set that language when you create the voice (`language_code` over the API).
 
 ## Test before you rely on it
 
 - A new voice starts as `PENDING` and is ready when its status is `COMPLETED`. Wait for that before generating speech.
 - Generate one short paragraph, with a question and an exclamation, and listen.
 - If it sounds off, re-record in a quieter room with more natural delivery rather than tweaking settings.
+- If the voice is close but too flat or too lively, re-record the sample with the energy you want. Directions can push a voice, but they work best within its natural range.
 
 ## Using your voice
 
-Use the voice id with text to speech, the voice changer and audiobook narration. For directions, pauses and pronunciation, see the [text-to-speech guide](https://docs.audiopod.ai/guides/text-to-speech). Some custom voices perform no inline markup; the guide explains how to tell.
+Use the voice id with text to speech, the voice changer, podcasts and audiobook narration. For directions, pauses and pronunciation, see the [text-to-speech guide](https://docs.audiopod.ai/guides/text-to-speech). Some custom voices perform no inline markup; the guide explains how to tell.
 
 Credits, plans and voice slots: see [audiopod.ai/pricing](https://audiopod.ai/pricing).

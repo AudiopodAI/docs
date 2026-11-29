@@ -86,3 +86,7 @@ const midi = await client.midi.waitForCompletion(queued.id);
 With the [AudioPod MCP server](/agents) connected (core or full): *"Turn the bass line in https://example.com/song.mp3 into MIDI."* The agent calls `audio_to_midi` with `stems: ["bass"]`.
 
 Full endpoint reference: [Audio to MIDI](/api-reference/audio-to-midi).
+
+<Card title="Audio to MIDI best practices" icon="lightbulb" href="/guides/audio-to-midi">
+  Choosing instruments, clean input, tuning note detection and editing the MIDI you get back.
+</Card>

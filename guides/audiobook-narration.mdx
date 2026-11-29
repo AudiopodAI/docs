@@ -4,7 +4,13 @@ sidebarTitle: "Audiobook narration"
 description: "Prepare a manuscript, use auto-direction, and fix names with per-book pronunciations in Audiobook Studio."
 ---
 
-How to get a clean, expressive audiobook out of AudioPod Audiobook Studio: prepare the manuscript, let auto-direction shape the read, and fix names before you narrate the whole book.
+How to get a clean, expressive audiobook out of AudioPod Audiobook Studio: pick the right narrator, prepare the manuscript, let auto-direction shape the read, and fix names before you narrate the whole book.
+
+## Choose the narrator
+
+- Pick a voice whose natural tone suits the book: warm for memoir, measured for non-fiction, flexible for fiction with dialogue. Directions shape a voice, but they can't turn a bright voice into a gravelly one.
+- Use an expressive AudioSonic voice if you want auto-direction to be heard. See the [text-to-speech guide](https://docs.audiopod.ai/guides/text-to-speech) for which voices perform directions.
+- A narrator cloned from your own voice reads in the style of its sample, so record that sample in your reading voice. See the [voice cloning guide](https://docs.audiopod.ai/guides/voice-cloning).
 
 ## Prepare the manuscript
 
@@ -14,6 +20,15 @@ How to get a clean, expressive audiobook out of AudioPod Audiobook Studio: prepa
 - Give each chapter a clear heading so chapters are detected correctly.
 - Remove front and back matter you don't want read aloud, such as copyright pages or an index.
 - Scene-break lines such as `***`, `* * *` or `#` are never narrated. They become a longer pause.
+- Punctuate dialogue properly. Commas, full stops, question marks and ellipses shape the read, and a missing full stop runs two sentences together.
+- Numbers and dates are read as words automatically. Write one out yourself when it could be read more than one way: `1/2` could be a date or a half.
+
+## Keep the book in reading order
+
+Each passage is narrated with the passages just before it in the same chapter in mind, so the tone carries from one paragraph to the next. To get the most from this:
+
+- Keep chapters whole and in order. Don't split one scene across two chapters.
+- Fix wording in place in the studio rather than pasting a scene into a separate project.
 
 ## Auto-direction
 
@@ -21,7 +36,9 @@ Auto-direction reads the book and writes a short reading direction onto each pas
 
 - In the web studio it follows your account setting.
 - Over the API it is **off unless you ask for it**: pass `auto_direction: true` to `POST /api/v1/audiobook/projects/{project_id}/manuscript/parse`, or run it later with `POST /api/v1/audiobook/projects/{project_id}/direction/auto`. Omit `chapter_ids` to direct the whole book.
-- You can edit or clear any passage's direction afterwards. A direction is plain English, such as `quietly, holding back tears`. See the [text-to-speech guide](https://docs.audiopod.ai/guides/text-to-speech) for how directions work.
+- You can edit or clear any passage's direction afterwards. A direction is plain English, such as `quietly, holding back tears`.
+- When you edit a direction, combine two or three qualities (mood, pace, volume) and keep it in line with the words. A cheerful direction on a sad scene sounds wrong.
+- Add a direction only where the delivery should change. A new direction on every passage makes the read uneven.
 - Per-passage `narration_speed` runs from 0.5 to 2.0.
 
 ## Pronunciations
@@ -33,12 +50,15 @@ Fix character names, places and invented words once per book:
 - Turn on **Case-sensitive** when the word is also an ordinary word (`Will` the name, not `will` the verb).
 - **Preview** a pronunciation in your narrator's voice before you save it. Previews are not charged.
 - A pronunciation applies to the whole project, and new narration picks it up automatically. Passages you already narrated can be re-narrated from the same sheet; the previous audio stays in each passage's History.
+- Start with the main characters and places, then add words as you hear them go wrong in your test chapter.
 - Over the API: list and add with `GET` and `POST /api/v1/audiobook/projects/{project_id}/pronunciations`, change or remove one with `PUT` and `DELETE` on `.../pronunciations/{pron_id}`, and hear one with `POST .../pronunciations/preview`.
 
 ## Before narrating the whole book
 
-1. Narrate one chapter first and listen to it.
+1. Narrate one chapter first and listen to it, ideally one with dialogue.
 2. Fix names in Pronunciations, and adjust any direction that sounds wrong.
 3. Then narrate the rest.
+
+A passage's first re-narration is free, so it costs nothing to fix a line you don't like the first time round.
 
 Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).

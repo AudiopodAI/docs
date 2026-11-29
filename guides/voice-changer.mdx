@@ -1,0 +1,45 @@
+---
+title: "Voice changer best practices"
+sidebarTitle: "Voice changer"
+description: "Recording a clean source, choosing a target voice and using pitch shift."
+---
+
+How to get a convincing result from AudioPod Voice Changer: record a clean performance, choose a target voice with a good sample, and leave pitch alone unless you want an effect.
+
+## What it changes
+
+Voice Changer keeps your words, timing and delivery, and replaces the sound of the voice with the target voice. Your performance is what the listener hears, so perform it the way you want it to land: pace, pauses, emphasis and emotion all carry over.
+
+## Record a clean source
+
+- **One speaker.** Voice Changer converts the whole recording into one voice. For a conversation, separate the speakers first with speaker separation and convert each track on its own.
+- **No music or effects under the voice.** Separate the vocals first with stem separation, or clean the recording with noise reduction.
+- **A dry room.** Echo and reverb get converted along with the voice and sound smeared.
+- **Steady level.** Keep a consistent distance from the microphone and avoid clipping.
+- **Clear diction.** Mumbled or whispered words are harder to carry across.
+
+Long recordings are fine. AudioPod converts them in sections of about half a minute and joins the sections smoothly, so you don't need to split the file yourself.
+
+## Choose the target voice
+
+The target voice's own sample decides how the result sounds.
+
+- The target must be ready (status `COMPLETED`) and must have its own audio sample. Your custom voices always qualify. Some catalog voices have no sample and can only be used with text to speech; the request tells you if so.
+- A custom voice made from a clean, natural sample converts best. See the [voice cloning guide](https://docs.audiopod.ai/guides/voice-cloning).
+- Pick a target close to your own delivery style. A calm target fits a calm read; a big, theatrical performance suits a target with an expressive sample.
+- Try a short clip with two or three targets before converting a long file.
+
+## Pitch
+
+`pitch_shift` moves the finished result up or down by -12 to +12 semitones (default 0).
+
+- Leave it at `0` for the closest match to the target voice. The target already sets the voice's natural pitch.
+- The shift is applied to the converted audio, so large shifts change the character of the voice and can sound processed. Use it as a creative effect, in small steps of 1 to 3 semitones.
+
+## Over the API
+
+- `POST /api/v1/voice/voice-convert` with `voice_uuid` (the target) and the source audio.
+- Send the source as `file`, or, for large files, upload it first with `POST /api/v1/uploads/presign` and pass `upload_id`. Send exactly one of the two.
+- Check progress with `GET /api/v1/voice/convert/{conversion_id}/status` until the status is `COMPLETED`.
+
+Conversion is charged by the length of the source audio. Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).

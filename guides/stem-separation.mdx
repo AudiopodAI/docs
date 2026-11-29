@@ -1,0 +1,91 @@
+---
+title: "Stem separation best practices"
+sidebarTitle: "Stem separation"
+description: "Split, Include and Exclude, choosing a preset, source quality, what each plan includes and download formats."
+---
+
+How to get clean stems out of AudioStems: start from the best copy of the track, pick the smallest split that does the job, and check the parts before you build on them.
+
+## What you can make
+
+In Stem Splitter, choose one of three modes:
+
+- **Split**: separate the whole track into a fixed set of parts, each as its own file.
+- **Include**: keep exactly the parts you pick, each as its own file.
+- **Exclude**: take one part out and keep everything else in a single file. One part per job.
+
+Split presets:
+
+| Preset | Parts |
+|---|---|
+| Karaoke | Vocals, backing track |
+| Band | Vocals, drums, bass, other |
+| Detailed | Vocals, drums, bass, guitar, piano, other |
+
+**Free (Basic)** includes standard separation: vocals, drums, bass, guitar, piano and other, as a 2, 4 or 6-stem split, plus Include and Exclude for those parts.
+
+**Creator and above** also unlock the premium instrument catalog: single instruments and sections (strings, brass, saxophone, violin, choir and many more), lead and backing vocals, male and female vocals, each drum-kit piece, clean-up outputs, and high-fidelity vocals and backing track. The catalog is a menu of 45 instruments to choose from. A track only yields the instruments that are actually playing in it.
+
+Every plan pays for stems from credits. See [audiopod.ai/pricing](https://audiopod.ai/pricing).
+
+## Start with the best source
+
+Separation can only work with what is in the file.
+
+- Use the original master or a lossless file (WAV or FLAC) when you have one. A low-bitrate copy already has smeared detail that turns into artifacts.
+- Don't separate a file that was already separated or heavily processed.
+- Leave some headroom. A file that is clipped or pushed very loud separates worse.
+- Tracks must be at least 6 seconds long.
+- Upload audio or video, or pass a direct link. Supported formats include MP3, WAV, FLAC, M4A, AAC, OGG and more.
+
+## Pick the smallest split that does the job
+
+- **Karaoke or an instrumental**: use Karaoke, or Exclude vocals. You get the cleanest backing track this way.
+- **Practice or remix one instrument**: use Include with just that part. You get one clean file instead of a full split to dig through.
+- **Remove one instrument**: use Exclude. Faint traces can remain where that part dominates a busy mix.
+- **Full multitrack**: use Band or Detailed.
+
+Do: Include `bass` to learn a bass line.
+Don't: run Detailed and throw away every file but the bass.
+
+## What to expect
+
+- Separation is very good, not perfect. Expect a little bleed between parts, most often between guitar, piano and other instruments in the same range.
+- Piano and guitar in the 6-stem split are harder than vocals, drums and bass. If one of those matters most, use Include on that part, or on Creator and above pick the dedicated instrument from the catalog.
+- Parts that share a lot of the same frequencies (two guitars, a synth pad under strings) separate less cleanly than contrasting ones.
+- The backing track already contains drums, bass and every other instrument. Don't pick it together with those parts; pair it only with vocals.
+
+## Higher quality on Creator and above
+
+- **High fidelity** gives the cleanest vocals and backing track. It applies only to those two parts; other parts keep standard processing.
+- **Clean up** outputs remove reverb or crowd noise, split dialogue from music and effects, restore clarity lost to compression, or master your track to match a reference track you upload.
+- Drum-kit pieces (kick, snare, toms, hi-hat, ride, crash) and the **Producer** preset split the drums further. The **Studio** and **Mastering** presets need Pro.
+
+## Download formats
+
+Pick MP3 (default), WAV or FLAC. WAV and FLAC come in 16 or 24-bit. After a job completes, you can download any stem in any of the three formats. Use WAV or FLAC if you will process the stems further.
+
+## Over the API
+
+`POST /api/v1/stem-extraction/extract/advanced` takes a file or a `url`, and exactly one of:
+
+- `multi_stem_count`: `2`, `4` or `6`
+- `single_stem`: one id, such as `vocals`, `bass` or `violin`
+- `custom_stems`: a JSON list of ids, such as `["vocals", "drums"]`
+- `exclude_stems`: a JSON list with exactly one id, such as `["vocals"]`
+- `package`: `producer`, `studio` or `mastering`
+
+Optional:
+
+- `quality`: `standard` or `high_fidelity`.
+- `output_format`: `mp3`, `wav` or `flac`, with `bit_depth` `16` or `24`.
+- `max_credits`: the most you will pay. If the measured length makes the job cost more, it is refused with `409` `STEM_QUOTE_CHANGED` before anything is charged.
+- `reference_file`: required with the `mastered` stem, and only with it.
+
+`GET /api/v1/stem-extraction/catalog` lists every part with whether your plan can use it. A part above your plan is refused with `402` `PLAN_UPGRADE_REQUIRED`.
+
+## Next steps
+
+- Turn stems into MIDI with **Convert to MIDI**. See the [audio-to-MIDI guide](https://docs.audiopod.ai/guides/audio-to-midi).
+- Transcribe clean vocals with speech-to-text. See the [speech-to-text guide](https://docs.audiopod.ai/guides/speech-to-text).
+- Open the stems in AudioStudio to mix them. See the [AudioStudio guide](https://docs.audiopod.ai/guides/audiostudio).
