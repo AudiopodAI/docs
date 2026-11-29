@@ -1,0 +1,50 @@
+---
+title: "Music generation best practices"
+sidebarTitle: "Music"
+description: "Write prompts that describe the sound, structure lyrics, set the length, and refine a track instead of restarting."
+---
+
+How to get the track you hear in your head out of AudioPod music generation: describe the sound, structure your lyrics, and refine instead of starting over.
+
+## Describe the sound, not just the genre
+
+Name the instruments, the mood, the era and the production feel.
+
+Do: `warm upright bass, brushed drums, smoky late-night jazz, slow tempo`
+Don't: `jazz`
+
+- Add a tempo or key when the genre needs it: `lo-fi hip hop, 80 BPM, soft piano and vinyl crackle`.
+- Say what the vocal should be: `breathy female vocal`, `gravelly male vocal`, or no vocal at all.
+- Keep the description focused. A few strong details beat a long list. The style description can be up to 2,048 characters.
+
+## Lyrics
+
+- Mark the structure with section tags on their own lines: `[verse]`, `[chorus]`, `[bridge]`, `[intro]`, `[outro]`.
+- Lyrics are sung word for word, so write them the way they should be sung.
+- Keep lines short and singable. A chorus that repeats is easier to hear as a chorus.
+- Lyrics can be up to 4,096 characters.
+- For an instrumental, leave lyrics empty and set `instrumental: true`, or use `[Instrumental]`.
+
+```text
+[verse]
+Packing up the morning, coffee in a paper cup
+[chorus]
+We're leaving on the early train, and we're not looking back
+```
+
+## Length
+
+- Leave `duration` at `-1` (auto) to let the length follow the lyrics.
+- Or set 1 to 600 seconds (up to 10 minutes). Short samples and loops go up to 120 seconds.
+
+## Refine, don't restart
+
+- Generate a few versions and compare them before changing the prompt.
+- Fix the seed when you want to change one thing and hear only that change.
+- Use **retake** for another interpretation, **extend** to add an intro or outro, and **repaint** to regenerate only the section that isn't working.
+
+## Pick the right mode
+
+In Music Studio, **Quick** takes a plain-English description and decides the rest. **Song** gives full control over style and lyrics. **Instrumental**, **Vocals**, **Rap**, **Samples** and **Remix** each specialise. Over the API, `/simple` is the easiest start and `/text2music` gives full control.
+
+Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).
