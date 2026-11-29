@@ -33,7 +33,7 @@ The speaker count is the setting that matters most.
 Do: `num_speakers=3` for a host and two guests.
 Don't: leave the count out on a panel where two guests sound alike. Similar voices are the ones most likely to be merged.
 
-`clustering_threshold` on Extract is currently ignored; speakers are detected automatically. Use the speaker count instead.
+Extract does not take `clustering_threshold`; sending it returns an error. Use the speaker count instead.
 
 ## Crosstalk on Extract
 
@@ -47,7 +47,7 @@ Don't: leave the count out on a panel where two guests sound alike. Similar voic
 
 - `num_voices` accepts 2 to 4, but separation pulls apart two voices. With 3 or 4, the extra tracks can come back silent. Use `num_voices=2`.
 - `mode`: `extract_vocals_first` (the default) isolates the voices from music first, best for songs and anything with a backing track. `voice_only` is for speech with no music.
-- `model` picks the separation engine. The default suits most audio, and an unknown value uses the default. Leave it unset unless you have a reason to change it.
+- `model` sets the quality: `fast` (the default) or `high-quality`, which separates more cleanly and takes longer. Any other value returns an error.
 - The output is made for clarity, for transcribing or review, not for broadcast-quality audio.
 
 ## Transcripts
