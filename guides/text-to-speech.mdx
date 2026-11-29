@@ -36,9 +36,9 @@ Don't: `I read (/rɛd/) the book yesterday.`
 
 Ask any AI assistant ("What is the English IPA for Crete?"), or use [toPhonetics](https://tophonetics.com/) or [Vocabulary.com's IPA guide](https://www.vocabulary.com/resources/ipa-pronunciation/). Then listen: if a stress lands wrong, move the stress mark `ˈ`.
 
-### Pronunciation dictionary (web app)
+### Pronunciation dictionary
 
-In the text-to-speech editor, save a word and its IPA once and every later generation uses it. You can keep up to 500 entries, each optionally case-sensitive. Text inside other markup is left alone, and you are billed for your original word, not the IPA. The dictionary lives in the web app; over the API, write the IPA inline.
+In the text-to-speech editor, save a word and its IPA once and every later generation uses it. You can keep up to 500 entries, each optionally case-sensitive. Text inside other markup is left alone, and you are billed for your original word, not the IPA. You manage the dictionary in the web app, and it applies to every render on your account, including API calls. Inline IPA in a request overrides it for that request.
 
 ## Direction
 
@@ -51,7 +51,7 @@ Start a passage with a direction in square brackets. It applies to the text that
 ```
 
 - Write it in English, lowercase, in a few plain words: mood, pace, volume, pitch, style.
-- Keep it short. Up to 110 characters of direction are performed.
+- Keep it short. A bracket of more than 120 characters is not a direction: it is read aloud and billed.
 - Combine, but don't contradict: `[slow and warm]`, not `[slow, fast]`.
 - Directions are not billed as speech.
 
@@ -117,7 +117,7 @@ The text inside is read character by character, up to 120 characters. `<say-as i
 
 Wrap a word or short phrase in single asterisks: `I *never* said that.`
 
-- Single asterisks only. `**double**` is read aloud as asterisks.
+- `*word*` is the emphasis syntax. `**bold**` is treated as the same emphasis, and other runs of asterisks (such as `***`) are removed.
 - Use it sparingly, a word or two per sentence.
 
 ### Write tags exactly
@@ -141,7 +141,7 @@ AudioPod TTS supports only the tags on this page. Other SSML tags such as `<pros
 - Put one direction at the start of a passage, and `[reset]` to go back.
 - Use only the listed sound tags, spelled exactly.
 - Replace a hard word with its IPA, one word per slash pair.
-- Use `*single*` asterisks for emphasis, never `**double**`.
+- Use `*single*` asterisks for emphasis.
 - Try a short line before a long render.
 
 Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).
