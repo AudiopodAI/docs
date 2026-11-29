@@ -47,7 +47,7 @@ Don't: leave the count out on a panel where two guests sound alike. Similar voic
 
 - `num_voices` accepts 2 to 4, but separation pulls apart two voices. With 3 or 4, the extra tracks can come back silent. Use `num_voices=2`.
 - `mode`: `extract_vocals_first` (the default) isolates the voices from music first, best for songs and anything with a backing track. `voice_only` is for speech with no music.
-- `model` (including quality names such as `fast` or `high-quality`) is currently ignored; leave it unset.
+- `model` picks the separation engine. The default suits most audio, and an unknown value uses the default. Accepted values: see the [API reference](https://docs.audiopod.ai/api-reference/speaker-separation).
 - The output is made for clarity, for transcribing or review, not for broadcast-quality audio.
 
 ## Transcripts
