@@ -31,7 +31,8 @@ Accuracy depends on the recording more than on any setting.
 ## Speaker labels
 
 - Set `enable_speaker_diarization: true` to label who said what (`SPEAKER_00`, `SPEAKER_01`, …). You don't need to choose a `model_type` as well.
-- The number of speakers is detected automatically. `min_speakers` and `max_speakers` (1 to 20) are currently ignored; speakers are detected automatically.
+- The number of speakers is detected automatically. Set `max_speakers` (1 to 20) when you know the most there can be: any extra speakers found are merged into the nearest remaining one. It applies to each file or link separately.
+- `min_speakers` (1 to 20) cannot make it find voices it does not hear apart. When fewer are found, the transcript's `statistics.speaker_notice` says so.
 - Speaker labels work in the ten Premium languages above. In other languages every line comes back under one speaker.
 - Long recordings are processed in parts of about 10 minutes, and labels are not matched across parts. On a long multi-speaker recording, check that `SPEAKER_01` is the same person throughout.
 - When you need a fixed speaker count, labels that hold across a long recording, or one audio file per speaker, use [AudioDiarize](https://docs.audiopod.ai/guides/speaker-separation).
