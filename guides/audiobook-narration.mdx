@@ -1,0 +1,44 @@
+---
+title: "Audiobook narration best practices"
+sidebarTitle: "Audiobook narration"
+description: "Prepare a manuscript, use auto-direction, and fix names with per-book pronunciations in Audiobook Studio."
+---
+
+How to get a clean, expressive audiobook out of AudioPod Audiobook Studio: prepare the manuscript, let auto-direction shape the read, and fix names before you narrate the whole book.
+
+## Prepare the manuscript
+
+- **Formats**: PDF, EPUB, DOCX, DOC, TXT, Markdown, MOBI, AZW and AZW3, up to 100 MB.
+- Prefer EPUB or DOCX over PDF. Running headers, page numbers and footnotes in a PDF can end up in the narration.
+- A scanned PDF has no text to read. Export a text version first.
+- Give each chapter a clear heading so chapters are detected correctly.
+- Remove front and back matter you don't want read aloud, such as copyright pages or an index.
+- Scene-break lines such as `***`, `* * *` or `#` are never narrated. They become a longer pause.
+
+## Auto-direction
+
+Auto-direction reads the book and writes a short reading direction onto each passage, so dialogue, tension and quiet moments sound different without you directing every line.
+
+- In the web studio it follows your account setting.
+- Over the API it is **off unless you ask for it**: pass `auto_direction: true` to `POST /api/v1/audiobook/projects/{project_id}/manuscript/parse`, or run it later with `POST /api/v1/audiobook/projects/{project_id}/direction/auto`. Omit `chapter_ids` to direct the whole book.
+- You can edit or clear any passage's direction afterwards. A direction is plain English, such as `quietly, holding back tears`. See the [text-to-speech guide](https://docs.audiopod.ai/guides/text-to-speech) for how directions work.
+- Per-passage `narration_speed` runs from 0.5 to 2.0.
+
+## Pronunciations
+
+Fix character names, places and invented words once per book:
+
+- Open **Pronunciations** in the studio and enter the **Word** (for example `Cthulhu`) and how to **Pronounce** it, as a sounds-like respelling (for example `kuh-THOO-loo`).
+- Use capitals for the stressed syllable in the respelling.
+- Turn on **Case-sensitive** when the word is also an ordinary word (`Will` the name, not `will` the verb).
+- **Preview** a pronunciation in your narrator's voice before you save it. Previews are not charged.
+- A pronunciation applies to the whole project, and new narration picks it up automatically. Passages you already narrated can be re-narrated from the same sheet; the previous audio stays in each passage's History.
+- Over the API: list and add with `GET` and `POST /api/v1/audiobook/projects/{project_id}/pronunciations`, change or remove one with `PUT` and `DELETE` on `.../pronunciations/{pron_id}`, and hear one with `POST .../pronunciations/preview`.
+
+## Before narrating the whole book
+
+1. Narrate one chapter first and listen to it.
+2. Fix names in Pronunciations, and adjust any direction that sounds wrong.
+3. Then narrate the rest.
+
+Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).

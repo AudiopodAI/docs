@@ -1,0 +1,147 @@
+---
+title: "Text to speech best practices"
+sidebarTitle: "Text to speech"
+description: "Fix pronunciation with inline IPA, direct the delivery with direction and sound tags, add pauses, switch language, and set speed in AudioPod TTS."
+---
+
+How to get the best out of AudioPod TTS: fix pronunciation, direct the delivery, add pauses, and set speed and language. Everything here goes inline in the text you send, in the web editor or through the API.
+
+## Which voices perform markup
+
+- **Expressive voices** (most catalog voices, and custom voices cloned for expressive speech) perform everything on this page.
+- **Other catalog voices** follow a leading direction. Sound tags and inline IPA are removed before speaking, so they are never read aloud. Language switches and spell-outs are refused.
+- **Some custom voices** perform no markup. Directions, language switches and spell-outs are refused, and sound tags or IPA may be read as text. Test a short line first.
+
+In the web editor, options a voice can't perform are switched off. Over the API, a request with markup the voice can't perform is refused with `422` and code `MARKUP_NOT_AVAILABLE`, before anything is charged.
+
+## Pronunciation
+
+### Inline IPA
+
+Write the word's IPA between slashes, **in place of the word**:
+
+```text
+Welcome to /kriːt/, the beautiful island.
+```
+
+- One word per slash pair. `/kriːt/` works; `/ðə kriːt/` does not.
+- No spaces or slashes inside, and at most 80 characters.
+- English IPA only. Other alphabets such as ARPAbet are not understood.
+- Replace the word, don't add the IPA next to it: `Crete /kriːt/` says it twice.
+
+Do: `I /rɛd/ the book yesterday.`
+Don't: `I read (/rɛd/) the book yesterday.`
+
+### Finding the IPA
+
+Ask any AI assistant ("What is the English IPA for Crete?"), or use [toPhonetics](https://tophonetics.com/) or [Vocabulary.com's IPA guide](https://www.vocabulary.com/resources/ipa-pronunciation/). Then listen: if a stress lands wrong, move the stress mark `ˈ`.
+
+### Pronunciation dictionary
+
+In the text-to-speech editor, save a word and its IPA once and every later generation uses it. You can keep up to 500 entries, each optionally case-sensitive. Text inside other markup is left alone, and you are billed for your original word, not the IPA. You manage the dictionary in the web app, and it applies to every render on your account, including API calls. Inline IPA in a request overrides it for that request.
+
+## Direction
+
+### Free-text directions
+
+Start a passage with a direction in square brackets. It applies to the text that follows until the next direction:
+
+```text
+[whispering, tense] Don't move. Someone's here.
+```
+
+- Write it in English, lowercase, in a few plain words: mood, pace, volume, pitch, style.
+- Keep it short. A bracket of more than 120 characters is not a direction: it is read aloud and billed.
+- Combine, but don't contradict: `[slow and warm]`, not `[slow, fast]`.
+- Directions are not billed as speech.
+
+Phrasings that work well: `[say this excitedly, with rising energy]`, `[say this slowly and deliberately, letting each word land]`, `[whisper this, as if sharing a secret]`, `[read this like a bedtime storyteller, calm and cozy]`.
+
+### Style tags
+
+These one-word styles are recognised as directions:
+
+`[angry]` `[disgusted]` `[fearful]` `[happy]` `[laughing]` `[sad]` `[surprised]` `[whispering]`
+
+### Ending a direction
+
+`[reset]` ends the current direction and returns to the voice's normal read:
+
+```text
+[whispering] This part is a secret. [reset] And this part is not.
+```
+
+### Sound tags
+
+Put a sound anywhere in a line. It is performed, not spoken:
+
+`[laugh]` `[chuckle]` `[sigh]` `[breathe]` `[gasp]` `[yawn]` `[cough]` `[clear throat]` (or `[clear_throat]`) `[cry]` `[groan]`
+
+```text
+That's hilarious [laugh] okay, where were we?
+```
+
+The most dependable are `[laugh]`, `[sigh]`, `[breathe]`, `[chuckle]`, `[gasp]` and `[clear throat]`.
+
+### Unknown tags are spoken
+
+An unrecognised tag is not ignored. `[chuckles]` or `[applause]` mid-line can be read out as a word, and you pay for that audio. Use the exact spellings above, and use free-text directions only at the start of a passage.
+
+## Pauses, languages, spell-out and emphasis
+
+### Pauses
+
+```text
+Take a breath. <break time="1s"/> Now continue.
+```
+
+Use `ms` or `s`, for example `<break time="500ms"/>` or `<break time="1.5s"/>`. Keep each pause to 10 seconds or less. A break at the very start or end of the text becomes real silence before or after the speech. Commas, full stops, dashes and paragraph breaks also pace the read, so you rarely need many breaks.
+
+### Switching language for a phrase
+
+```text
+She smiled and said <lang lang="es-ES">hasta mañana</lang>, then left.
+```
+
+Use a supported language code such as `es-ES`, `fr-FR` or `de-DE`. Language sections can't be nested.
+
+### Spelling out codes
+
+```text
+Your booking reference is <verbatim>AHAA7771Z</verbatim>.
+```
+
+The text inside is read character by character, up to 120 characters. `<say-as interpret-as="verbatim">…</say-as>` works the same way.
+
+### Emphasis
+
+Wrap a word or short phrase in single asterisks: `I *never* said that.`
+
+- `*word*` is the emphasis syntax. `**bold**` is treated as the same emphasis, and other runs of asterisks (such as `***`) are removed.
+- Use it sparingly, a word or two per sentence.
+
+### Write tags exactly
+
+Tags must be spelled exactly as shown, with nothing extra inside the angle brackets. A malformed `<lang>` or `<verbatim>` tag is refused with `422` and code `INVALID_MARKUP`. Any other text in angle brackets is treated as ordinary text: it is read aloud and billed.
+
+### No full SSML
+
+AudioPod TTS supports only the tags on this page. Other SSML tags such as `<prosody>`, `<emphasis>`, `<phoneme>` or `<speak>` are not supported. Use speed, directions and `*emphasis*` instead.
+
+## Speed, language and delivery settings
+
+- **`speed`**: the API accepts 0.25 to 4.0 (default 1.0). Expressive voices perform 0.5 to 1.5; values outside that range are clamped to it. For a natural read, stay between 0.8 and 1.2 and use directions for pace.
+- **`language`**: a language code such as `en`, `es` or `fr-FR`. Omit it and the language is detected from the text. Set it for short or ambiguous text.
+- **`generation_params`** (JSON): `delivery_mode` is `stable`, `balanced` or `creative`; `text_normalization` (true or false) reads numbers and dates naturally; `timestamp_type` is `word` or `character`.
+- **Length**: up to 20,000 characters per API request, and 5,000 in the web editor. Split long scripts at paragraph breaks and give each part its own direction. For full books, use Audiobook Studio.
+
+## Checklist
+
+- Choose an expressive voice if you need directions, sounds or IPA.
+- Put one direction at the start of a passage, and `[reset]` to go back.
+- Use only the listed sound tags, spelled exactly.
+- Replace a hard word with its IPA, one word per slash pair.
+- Use `*single*` asterisks for emphasis.
+- Try a short line before a long render.
+
+Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).

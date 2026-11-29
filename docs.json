@@ -33,6 +33,17 @@
             ]
           },
           {
+            "group": "Best practices",
+            "icon": "lightbulb",
+            "pages": [
+              "guides/text-to-speech",
+              "guides/audiobook-narration",
+              "guides/speech-to-text",
+              "guides/music",
+              "guides/voice-cloning"
+            ]
+          },
+          {
             "group": "Account",
             "icon": "user",
             "pages": ["account/api-keys", "account/api-wallet", "account/webhooks"]

@@ -121,3 +121,7 @@ Over plain HTTP, poll `GET /api/v1/voice/voices/{id}/status` until `status` is `
 On the full MCP endpoint (`https://mcp.audiopod.ai`, see [AudioPod for AI agents](/agents)) ask: *"Clone my voice from https://example.com/my-voice.wav and name it 'Me'. It's my own voice."* The `clone_voice` tool requires the agent to confirm consent (`consent_confirmed: true`) before anything is created, so expect it to ask you first.
 
 Full endpoint reference: [Voice Management](/api-reference/voice-management).
+
+<Card title="Voice cloning best practices" icon="lightbulb" href="/guides/voice-cloning">
+  Record a clean sample, add a transcript and test the voice.
+</Card>

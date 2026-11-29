@@ -83,3 +83,7 @@ For a local file in Node, use `client.transcription.upload({ file: "./interview.
 Connected to the [AudioPod MCP server](/agents)? Ask: *"Transcribe https://example.com/interview.mp3 with speaker labels as SRT."* The agent calls `transcribe_audio` with `diarize: true` and `format: "srt"`, then `check_job_status` until it is done.
 
 Full endpoint reference: [Speech-to-Text](/api-reference/speech-to-text).
+
+<Card title="Speech to text best practices" icon="lightbulb" href="/guides/speech-to-text">
+  Clean input, language hints, speaker labels and accuracy tiers.
+</Card>
