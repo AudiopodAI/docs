@@ -51,5 +51,8 @@ An episode built on real material is more specific and more accurate than one bu
 - Check the cost first with `GET .../audio/estimate`. It's free.
 - Render with `POST .../audio/generate`.
 - To fix one line, use `POST .../dialogue/regenerate` with the `dialogue_id`, and pass `new_text` if you want to change the words. Only that line is re-voiced. Wait for a full render to finish before you regenerate a line.
+- After a re-voice, the episode is re-mastered automatically at no extra charge. Watch `master_pending` on the project until it is `false`. See [Fix one line](/api-reference/podcast#fix-one-line).
+- Every episode is a mastered stereo file at -16 LUFS: MP3 192 kbps and WAV.
+- If a paid step is already running, a new request gets 409 with `Retry-After`. Wait that many seconds and retry. See [Busy responses](/api-reference/podcast#busy-responses-409).
 
 Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).
