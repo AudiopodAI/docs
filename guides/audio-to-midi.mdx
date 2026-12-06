@@ -23,10 +23,11 @@ Upload a song or pass a link. AudioPod splits it into stems, transcribes each pi
 
 ## What to expect
 
-- Each file is an editable starting point, not a finished score. Plan to clean up stray notes, fix note lengths and quantize to your grid.
+- Each file is an editable starting point, not a finished score. Plan to clean up stray notes and fix note lengths. Set `quantize` to snap timing for you.
 - Fast runs, ornaments, slides and bends come through approximately.
 - Bass is corrected for the octave automatically, so you don't need to shift it yourself.
 - The tempo is detected for you and returned as `detected_tempo_bpm`. If you know the tempo, set `tempo_bpm` over the API so the MIDI lines up with your grid.
+- Each file carries a 4/4 time signature and, when the key is clear, a key signature. The key is also returned as `detected_key` (for example `A minor`); it is `null` when the key is unclear.
 
 ## Over the API
 
@@ -35,15 +36,16 @@ Upload a song or pass a link. AudioPod splits it into stems, transcribes each pi
 - `stems`: a JSON list from `bass`, `vocals`, `piano` and `guitar`. Default `["bass", "vocals", "piano"]`.
 - `options`: a JSON object, all optional:
   - `tempo_bpm` (30 to 300): leave it out to detect the tempo.
-  - `onset_threshold` (0.05 to 0.95, default 0.5): how sure a note start must be. Raise it if you get too many extra notes; lower it if quiet notes go missing.
-  - `frame_threshold` (0.05 to 0.95, default 0.3): how sure a note must be to keep sounding. Raise it to cut smeared, overlong notes.
-  - `min_note_len_ms` (10 to 2000, default 128): drops notes shorter than this. Raise it to remove tiny blips; lower it for fast passages.
+  - `quantize`: `off` (default), `1/8`, `1/16` or `1/16T` (sixteenth-note triplets). Snaps note starts and ends to that grid. The grid follows the song's detected beats, so the notes stay in time with the audio; with `tempo_bpm` set, it starts at zero.
+  - `onset_threshold` (0.05 to 0.95): how sure a note start must be. Raise it if you get too many extra notes; lower it if quiet notes go missing.
+  - `frame_threshold` (0.05 to 0.95): how sure a note must be to keep sounding. Raise it to cut smeared, overlong notes.
+  - `min_note_len_ms` (10 to 2000): drops notes shorter than this. Raise it to remove tiny blips; lower it for fast passages.
   - `engine`: `general` (default), `piano` or `vocal`. The piano and vocal options are specialists for that one stem, on Creator and above; every other stem in the job stays on `general`.
 
 To convert stems you already split, use `POST /api/v1/midi/convert/from-stems/{stem_job_id}`.
 
 Poll `GET /api/v1/midi/status/{job_id}`. A finished job returns `midi_urls` (one per stem), `merged_midi_url` and, for a standalone job, `stem_urls`. Any stem it could not transcribe is listed in `skipped_stems` or `failed_stems`.
 
-Change one threshold at a time and compare the results.
+Leave a threshold out to use the value tuned for each instrument. Change one threshold at a time and compare the results.
 
 Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).

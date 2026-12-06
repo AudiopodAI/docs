@@ -4,7 +4,7 @@ sidebarTitle: "Audio to MIDI"
 description: "Turn a recording of a song, melody or instrument into per-instrument MIDI files plus one multitrack MIDI with the AudioPod Python or Node SDK."
 ---
 
-**What you get:** a `.mid` file per transcribed part (bass, vocals, piano by default; guitar on request) and one multitrack `.mid` with every part, plus the detected tempo.
+**What you get:** a `.mid` file per transcribed part (bass, vocals, piano by default; guitar on request) and one multitrack `.mid` with every part, plus the detected tempo and key (`detected_key`, `null` when unclear). Set `options.quantize` (`1/8`, `1/16`, `1/16T`) to snap notes to the beat grid.
 
 **Input:** a local file or a URL of a recording at least 6 seconds long. A full mix is fine: AudioPod separates the parts first.
 
