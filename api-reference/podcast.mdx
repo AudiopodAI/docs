@@ -128,6 +128,55 @@ curl -X POST "https://api.audiopod.ai/api/v1/podcast/projects/$PROJECT_ID/audio/
 
 Poll `GET /api/v1/podcast/projects/{id}/progress` until generation completes.
 
+## Episode Output
+
+Every episode, from the dashboard or the API, is delivered as a mastered
+stereo file at 44.1 kHz, -16 LUFS integrated loudness with a -1 dBTP
+true-peak ceiling. When the project's `status` is `completed`,
+`GET /api/v1/podcast/projects/{id}` returns two download URLs:
+
+| Field | Format |
+|-------|--------|
+| `combined_audio_mp3_url` | MP3, 192 kbps |
+| `combined_audio_url` | WAV, 16-bit |
+
+## Fix One Line
+
+`POST /api/v1/podcast/projects/{id}/dialogue/regenerate` re-voices a single
+line. When the line is done, the episode is re-mastered automatically at no
+extra charge. Two fields on `GET /api/v1/podcast/projects/{id}` report it:
+
+- `master_pending` (boolean): `true` while the episode is being re-mastered.
+  The episode URLs keep serving the previous master until the new one is
+  ready, so keep polling until it is `false`.
+- `master_update_failed` (boolean): `true` if the new master did not finish
+  in time (about 3 hours). The previous master keeps serving. Re-voice a line
+  or render the episode again to retry.
+
+## Busy Responses (409)
+
+One paid step runs at a time per project: outline generation, transcript
+generation, audio generation, or the final combine. While one is running, a
+request that starts another paid step, re-voices a line, or saves the outline
+or transcript returns **HTTP 409** with a `Retry-After` header in seconds.
+No credits are held or charged for a refused request.
+
+A 409 with `Retry-After` is also returned when the script changed after your
+request read it. In that case, reload the project before you retry.
+
+```python
+import time
+import requests
+
+def post_with_retry(url, headers, json=None, attempts=10):
+    for _ in range(attempts):
+        r = requests.post(url, headers=headers, json=json)
+        if r.status_code != 409:
+            return r
+        time.sleep(int(r.headers.get("Retry-After", "30")))
+    r.raise_for_status()
+```
+
 ## RSS Feed (limited)
 
 <Warning>
