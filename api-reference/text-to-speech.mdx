@@ -38,6 +38,7 @@ All endpoints require authentication. Use one of these methods:
 
 | Operation | Method | Endpoint |
 |-----------|--------|----------|
+| List engines | GET | `/api/v1/voice/tts-engines` |
 | List voices | GET | `/api/v1/voice/voice-profiles` |
 | Generate TTS | POST | `/api/v1/voice/voices/{voice_id}/generate` |
 | Get job status | GET | `/api/v1/voice/tts-jobs/{job_id}/status` |
@@ -371,6 +372,86 @@ Welcome to /ˈwʊstər/ — you'd never guess it from the spelling.
     ```
   </Tab>
 </Tabs>
+
+## Choosing an engine
+
+Every voice renders on a text-to-speech engine. Omit `engine` and each voice
+uses its own engine. Name one to render on it instead:
+
+| Engine id | Label | Engine-specific settings |
+|-----------|-------|--------------------------|
+| `audiosonic` | AudioSonic | `speed`, `delivery_mode` and `timestamp_type` (in `generation_params`), inline directing, `language` |
+| `gemini_tts` | Gemini TTS | `style`: a short free-text delivery note (e.g. `warm, slow, bedtime`); inline sound tags `<laugh>`, `<sigh>`, `<breath>`, `<short pause>`. No `language` setting: it reads the language of the text. |
+| `openai_tts` | OpenAI TTS | `instructions`: the tone in your own words; `speed`. No `language` setting: it reads the language of the text. |
+
+`style` takes at most 500 characters and `instructions` at most 1,000. Both
+are ignored by engines that don't list them. The credit cost of a request does not depend on the engine.
+
+### List engines
+
+`GET /api/v1/voice/tts-engines` is public (no authentication). It returns the
+engines available right now and `default_engine`, the engine used when a
+request names none. Each engine has its `id`, `label`, `description`,
+`languages`, `max_chars_per_request`, `multi_speaker`, and `params` (each
+setting's `key`, `type`, `label`, `default` and limits). Excerpt: Build engine pickers from this
+response rather than hard-coding the list.
+
+```bash
+curl https://api.audiopod.ai/api/v1/voice/tts-engines
+```
+
+```json
+{
+  "default_engine": "audiosonic",
+  "engines": [
+    {
+      "id": "gemini_tts",
+      "label": "Gemini TTS",
+      "description": "Expressive reading you steer with a short style note.",
+      "max_chars_per_request": 20000,
+      "languages": ["ar-EG", "en-US", "fr-FR", "..."],
+      "multi_speaker": true,
+      "params": [
+        {"key": "style", "type": "text", "label": "Style", "placement": "primary", "order": 1,
+         "default": null, "placeholder": "e.g. warm, slow, bedtime", "max_length": 500}
+      ]
+    }
+  ]
+}
+```
+
+### Voices on an engine
+
+Each voice in `GET /api/v1/voice/voice-profiles` has an `engines` list. Pass
+`engine` to list only the voices that engine can speak with:
+
+```bash
+curl "https://api.audiopod.ai/api/v1/voice/voice-profiles?engine=gemini_tts" \
+  -H "X-API-Key: $AUDIOPOD_API_KEY"
+```
+
+### Generate on an engine
+
+`engine`, `style` and `instructions` are form fields on
+`POST /api/v1/voice/voices/{voice_id}/generate`,
+`POST /api/v1/voice/voices/{voice_id}/generate-stream` and
+`POST /api/v1/voice/multi-voice-tts` (one engine for every segment), and fields
+of `settings` on `POST /api/v1/voice/tts/stream`.
+
+```bash
+curl -X POST "https://api.audiopod.ai/api/v1/voice/voices/VOICE_UUID/generate" \
+  -H "X-API-Key: $AUDIOPOD_API_KEY" \
+  -F "input_text=Once upon a time, the moon was hungry. <sigh>" \
+  -F "engine=gemini_tts" \
+  -F "style=warm, slow, bedtime"
+```
+
+There is no silent fallback to another engine. Both errors return 422:
+
+| `detail.code` | When |
+|---------------|------|
+| `engine_unavailable` | The engine id is unknown or not available right now. |
+| `voice_not_available_for_engine` | The voice is not on that engine (a multi-voice request needs every voice on it). |
 
 ## Delivery & timestamp controls
 
