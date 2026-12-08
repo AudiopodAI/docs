@@ -15,6 +15,8 @@ Music Studio has two modes.
 
 Compose has no length setting. The length follows the lyrics. If you need an exact length, use Song.
 
+Compose always records sung vocals, takes no audio input and returns no synced lyrics. For an instrumental, a cover or synced lyrics (LRC), use Song.
+
 Over the API, Song is `/api/v1/music/...` and Compose is `/api/v1/music/v3/...`. Call `GET /api/v1/music/v3/availability` first and hide Compose if `available` is false.
 
 ## Describe the sound, not just the genre

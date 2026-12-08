@@ -437,7 +437,7 @@ Edit existing audio with new prompts and lyrics while preserving the overall str
 
 ### `POST /api/v1/music/{job_id}/lrc`
 
-Generate synchronized LRC (lyric) timestamps for a completed music job.
+Generate synchronized LRC (lyric) timestamps for a completed Song-mode music job. Compose (`/music/v3/...`) recordings have no LRC.
 
 <Note>
 LRC generation requires internal tensors from the music generation process. For best results, enable `generate_lrc: true` when creating the music generation request. This endpoint is for retroactive LRC generation which has limitations.
