@@ -67,7 +67,10 @@ curl -X POST "https://api.audiopod.ai/api/v1/music/v3/plan" \
 The response is a [job](#job-response) with `workflow: "plan"`, plus:
 
 - `lyrics_source` — `audiopod` (written from your description) or `user`
-  (you supplied them); absent for instrumentals.
+  (you supplied them); absent when the description asks for an instrumental,
+  because no lyrics are written. The recorded score still has a sung vocal
+  line, so for a true instrumental, a cover of existing audio or synced lyrics
+  (LRC), use Song mode.
 - `target_seconds` — the length you asked for, if any.
 - `score.duration_seconds` — the score's own length once it is written. Song
   length follows the amount of lyrics, so this can differ from
