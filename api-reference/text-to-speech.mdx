@@ -30,7 +30,7 @@ AudioPod AI's Text to Speech service provides unified text-to-speech capabilitie
 
 ## Authentication
 
-All endpoints require authentication. Use one of these methods:
+All endpoints except `GET /api/v1/voice/tts-engines` require authentication. Use one of these methods:
 - **API Key (Recommended)**: `X-API-Key: your_api_key` header
 - **JWT Token**: `Authorization: Bearer your_jwt_token` (for session-based auth)
 
@@ -380,7 +380,7 @@ uses its own engine. Name one to render on it instead:
 
 | Engine id | Label | Engine-specific settings |
 |-----------|-------|--------------------------|
-| `audiosonic` | AudioSonic | `speed`, `delivery_mode` and `timestamp_type` (in `generation_params`), inline directing, `language` |
+| `audiosonic` | AudioSonic | `speed`, plus `delivery_mode` and `timestamp_type` (in `generation_params`), inline directing, `language` |
 | `gemini_tts` | Gemini TTS | `style`: a short free-text delivery note (e.g. `warm, slow, bedtime`); inline sound tags `<laugh>`, `<sigh>`, `<breath>`, `<short pause>`. No `language` setting: it reads the language of the text. |
 | `openai_tts` | OpenAI TTS | `instructions`: the tone in your own words; `speed`. No `language` setting: it reads the language of the text. |
 
@@ -390,10 +390,11 @@ are ignored by engines that don't list them. The credit cost of a request does n
 ### List engines
 
 `GET /api/v1/voice/tts-engines` is public (no authentication). It returns the
-engines available right now and `default_engine`, the engine used when a
-request names none. Each engine has its `id`, `label`, `description`,
+engines available right now and `default_engine`, the engine to preselect in
+an engine picker. A request that names no engine still renders each voice on
+its own engine. Each engine has its `id`, `label`, `description`,
 `languages`, `max_chars_per_request`, `multi_speaker`, and `params` (each
-setting's `key`, `type`, `label`, `default` and limits). Excerpt: Build engine pickers from this
+setting's `key`, `type`, `label`, `default` and limits). Build engine pickers from this
 response rather than hard-coding the list.
 
 ```bash

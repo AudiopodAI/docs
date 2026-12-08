@@ -154,8 +154,9 @@ curl https://api.audiopod.ai/api/v1/audio/translations \
 
 - **Auth**: pass your AudioPod API key as a Bearer token (the scheme the OpenAI
   SDKs use). `X-API-Key` is also accepted.
-- **Models**: existing `model` strings keep working, so you don't need to change
-  them when migrating; for speech they use each voice's own engine. To pick an
+- **Models**: the standard speech model name `tts-1`, or no `model` at all, keeps
+  working and uses each voice's own engine. Any other speech `model` value that
+  is not an engine id returns 422. To pick an
   engine for text to speech, set `model` to `audiosonic`, `gemini-tts` or
   `openai-tts`.
 - **Voices**: common OpenAI voice names map to AudioPod voices. Browse the full
