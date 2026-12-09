@@ -80,6 +80,10 @@ The uploaded-file parse endpoint accepts this in JSON, form fields, or the query
 
 `POST /api/v1/audiobook/projects/{project_id}/production/quote` narrates a short opening passage with the book's narrator, speed, language and pronunciations, and prices the whole book. Preparing the sample is free.
 
+<Note>
+  With an API key the quote is an **optional preview**: nothing waits on it, and narration and export never need it. To produce a book, narrate with [`narration/batch`](#5-narrate) and [export](#7-export-the-acx-package). The quote only lets you hear the narrator and see the price first.
+</Note>
+
 The request body is optional: send `{}` or no body at all to use the defaults. It also accepts an optional `auto_direction` boolean. Omitted or `null` follows the author's account preference; an account with no saved preference keeps the guided workflow's default of `true`. An explicit `true` or `false` overrides that choice for this production. This default applies independently of the `active` field for automatic direction during manuscript intake; a saved `false` is respected in both workflows.
 
 Send an `Idempotency-Key` header to make retries safe: the same key returns the same sample instead of preparing another.
@@ -90,7 +94,7 @@ curl -X POST "https://api.audiopod.ai/api/v1/audiobook/projects/$PROJECT_ID/prod
   -H "Idempotency-Key: $(uuidgen)"
 ```
 
-Read `approval_id` from the response and poll `GET /api/v1/audiobook/projects/{project_id}/production/quotes/{approval_id}` until `sample_status` is `completed` (or `needs_attention`, with a `sample_failure` reason). With an API key, the quote is priced for your API wallet (`billing_lane: "api_wallet"`, `estimated_cost_cents`, `estimated_cost_usd`, `billable_chars`, and `sample_cost_cents`, which is always `0` because preparing the sample is free) and includes `sample_audio_url` once the sample is ready. That link is valid for one hour; call the same GET again for a fresh one.
+Read `approval_id` from the response and poll `GET /api/v1/audiobook/projects/{project_id}/production/quotes/{approval_id}` until `sample_status` is `completed` (or `needs_attention`, with a `sample_failure` reason). `sample_flagged: true` means the sample kept a take our narration check could not fully confirm (for example numerals or citations); listen to it before you rely on it. With an API key, the quote is priced for your API wallet (`billing_lane: "api_wallet"`, `estimated_cost_cents`, `estimated_cost_usd`, `billable_chars`, and `sample_cost_cents`, which is always `0` because preparing the sample is free) and includes `sample_audio_url` once the sample is ready. That link is valid for one hour; call the same GET again for a fresh one.
 
 `GET /api/v1/audiobook/projects/{project_id}/production/quotes/latest` returns the most recent quote in the same shape, or `null` when the book has no quote or its production was cancelled. A `null` there after a POST means the POST did not create a quote: check its status code and response body.
 
@@ -1369,7 +1373,12 @@ omit the field entirely to leave them unchanged.
 <ResponseField name="silence_requirements_ok" type="boolean">Head/tail room present.</ResponseField>
 <ResponseField name="file_naming_ok" type="boolean">File names follow the ACX convention.</ResponseField>
 
-If a book is non-compliant, the call returns the specific issues instead of producing an invalid package:
+**Books with `narration_review_policy: auto_accept`** (the default for projects created or narrated with an API key) never stop at export for a decision only a person could make:
+
+- passages the narration check flagged are packaged as accepted (no `422 narration_gaps_unresolved`);
+- a chapter shorter than the ACX 30-second minimum is left out of the package, and `compliance_check.warnings` names it (`"Chapter 1 left out: 11s is under the ACX minimum 30s. Merge it into the next chapter to include it."`). The export is refused only when every chapter is too short.
+
+On a `manual` book both still refuse the export so you can decide. If a book is non-compliant, the call returns the specific issues instead of producing an invalid package:
 
 ```json
 { "detail": { "message": "Project is not ACX-compliant. Fix these issues first.",
