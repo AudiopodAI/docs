@@ -36,12 +36,11 @@ Upload an audio or video file to extract individual speaker tracks.
 <Tabs>
   <Tab title="POST">
     ```http
-    POST /api/v1/speaker/extract
+    POST /api/v1/speaker/extract?num_speakers=4
     X-API-Key: {api_key}
     Content-Type: multipart/form-data
     
     file: (audio/video file)
-    num_speakers: 4
     ```
   </Tab>
   <Tab title="Python">
@@ -52,7 +51,7 @@ Upload an audio or video file to extract individual speaker tracks.
         response = requests.post(
             "https://api.audiopod.ai/api/v1/speaker/extract",
             headers={"X-API-Key": api_key},
-            data={"num_speakers": 4},  # Optional: specify expected speakers
+            params={"num_speakers": 4},  # Optional: a query parameter, not a form field
             files={"file": audio_file}
         )
     
@@ -64,10 +63,9 @@ Upload an audio or video file to extract individual speaker tracks.
   </Tab>
   <Tab title="cURL">
     ```bash
-    curl -X POST "https://api.audiopod.ai/api/v1/speaker/extract" \
+    curl -X POST "https://api.audiopod.ai/api/v1/speaker/extract?num_speakers=4" \
       -H "X-API-Key: your_api_key" \
-      -F "file=@podcast_episode.mp3" \
-      -F "num_speakers=4"
+      -F "file=@podcast_episode.mp3"
     ```
   </Tab>
 </Tabs>
@@ -79,11 +77,11 @@ Extract speakers from audio/video URLs (YouTube, Vimeo, etc.).
 <Tabs>
   <Tab title="POST">
     ```http
-    POST /api/v1/speaker/extract
+    POST /api/v1/speaker/extract?num_speakers=3
     X-API-Key: {api_key}
     Content-Type: application/x-www-form-urlencoded
     
-    url=https://youtube.com/watch?v=example123&num_speakers=3
+    url=https://youtube.com/watch?v=example123
     ```
   </Tab>
   <Tab title="Python">
@@ -91,10 +89,8 @@ Extract speakers from audio/video URLs (YouTube, Vimeo, etc.).
     response = requests.post(
         "https://api.audiopod.ai/api/v1/speaker/extract",
         headers={"X-API-Key": api_key},
-        data={
-            "url": "https://youtube.com/watch?v=example123",
-            "num_speakers": 3  # Optional: specify expected speakers
-        }
+        params={"num_speakers": 3},  # Optional: a query parameter, not a form field
+        data={"url": "https://youtube.com/watch?v=example123"}
     )
     
     if response.status_code == 200:
@@ -104,10 +100,9 @@ Extract speakers from audio/video URLs (YouTube, Vimeo, etc.).
   </Tab>
   <Tab title="cURL">
     ```bash
-    curl -X POST "https://api.audiopod.ai/api/v1/speaker/extract" \
+    curl -X POST "https://api.audiopod.ai/api/v1/speaker/extract?num_speakers=3" \
       -H "X-API-Key: your_api_key" \
-      -d "url=https://youtube.com/watch?v=example123" \
-      -d "num_speakers=3"
+      -d "url=https://youtube.com/watch?v=example123"
     ```
   </Tab>
 </Tabs>
