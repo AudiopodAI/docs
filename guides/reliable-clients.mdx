@@ -1,10 +1,10 @@
 ---
 title: "Building a reliable client"
 sidebarTitle: "Reliable clients"
-description: "Timeouts, idempotency keys and polling so a dropped connection never loses a job or charges you twice."
+description: "Timeouts, idempotency keys and polling for every AudioPod job type, so a dropped connection never loses a job or charges you twice."
 ---
 
-Networks drop responses. A well-built client survives that without losing a job you paid for and without paying twice. Five rules cover it.
+Networks drop responses. A well-built client survives that without losing a job you paid for and without paying twice. The five rules below apply to every job type (music, stems, transcription, speaker separation, noise reduction, TTS, voice cloning, audio-to-MIDI, audiobooks and the rest) and to the [MCP tools](/sdks/mcp). Music is the worked example.
 
 ## 1. Use short, separate timeouts
 
@@ -12,7 +12,7 @@ Set a **connect timeout of about 10 seconds** and a **read timeout of about 30 s
 
 ## 2. Send an `Idempotency-Key` on every job-creating request
 
-Music submit endpoints (`POST /api/v1/music/text2music`, `/prompt2instrumental`, `/simple` and the other music submits) accept an optional **`Idempotency-Key`** header, up to 200 characters. Generate a UUID and **save it before you send the request**.
+Job-creating endpoints support an optional **`Idempotency-Key`** header, up to 200 characters. Today that includes the music submits (`POST /api/v1/music/text2music`, `/prompt2instrumental`, `/simple` and the other music submits); each endpoint's reference page says when it accepts the header. Generate a UUID and **save it before you send the request**.
 
 - Retrying with the same key and the same body returns the **original job** and charges nothing extra.
 - Reusing a key with a different body returns `422` with `detail.code` `IDEMPOTENCY_KEY_REUSED`.
@@ -21,7 +21,7 @@ Over MCP, `generate_music` takes the same value as the optional `idempotency_key
 
 ## 3. Store the `job_id` and poll only that ID
 
-The submit response contains the job (`.job.id`). Save it and poll only that ID.
+The submit response contains the job ID (for music, `.job.id`; see each reference page for its shape). Save it and poll only that ID.
 
 <Warning>
   Never guess, increment or derive job IDs. IDs are shared across all accounts and are not sequential for you. A guessed ID is someone else's job or doesn't exist.
@@ -31,11 +31,11 @@ The submit response contains the job (`.job.id`). Save it and poll only that ID.
 
 If the submit times out or the connection drops, you don't know whether the job was created. **Resend the same request with the same `Idempotency-Key`**: you get the original job back and are not charged again. Don't resubmit with a new key; that creates and charges a second job.
 
-As a fallback, list your recent jobs with `GET /api/v1/music/jobs?limit=10` and match on your prompt. See [music jobs](/api-reference/music/jobs).
+If the endpoint does not support a key yet, or as a fallback, list your recent jobs (for music, `GET /api/v1/music/jobs?limit=10`) and match on your input. See [music jobs](/api-reference/music/jobs).
 
 ## 5. Poll at the pace the API asks for
 
-`GET /api/v1/music/jobs/{job_id}/status` returns:
+Status endpoints that support paced polling return these fields (music: `GET /api/v1/music/jobs/{job_id}/status`):
 
 | Field | Meaning |
 | --- | --- |
@@ -44,17 +44,33 @@ As a fallback, list your recent jobs with `GET /api/v1/music/jobs?limit=10` and 
 | `poll_after_seconds` | Seconds to wait before the next poll; `null` once the job has finished |
 | `estimated_completion_at` | Rough ISO 8601 time the job should finish, or `null` |
 
-While the job is running the response also carries a `Retry-After` header. Wait `poll_after_seconds` (or `Retry-After`) between polls, and stop on `COMPLETED` or `FAILED`.
+While the job is running the response also carries a `Retry-After` header. Wait `poll_after_seconds` (or `Retry-After`) between polls, and stop on `COMPLETED` or `FAILED`. Where a status endpoint doesn't return them yet, poll every 5–10 seconds.
+
+## Submit and status endpoints by job type
+
+Store the ID from the submit and poll only the matching status endpoint.
+
+| Job type | Submit | Status |
+| --- | --- | --- |
+| Music | `POST /api/v1/music/simple`, `/text2music`, … | `GET /api/v1/music/jobs/{job_id}/status` |
+| Stem separation | `POST /api/v1/stem-extraction/api/extract` | `GET /api/v1/stem-extraction/status/{job_id}` |
+| Transcription | `POST /api/v1/transcription/transcribe`, `/transcribe-upload` | `GET /api/v1/transcription/status/{job_id}` |
+| Speaker separation | `POST /api/v1/speaker/extract` | `GET /api/v1/speaker/jobs/{job_id}` |
+| Noise reduction | `POST /api/v1/denoiser/denoise` | `GET /api/v1/denoiser/jobs/{job_id}` |
+| Text to speech | `POST /api/v1/voice/voices/{voice_id}/generate` | `GET /api/v1/voice/tts-jobs/{job_id}/status` |
+| Audio to MIDI | `POST /api/v1/midi/convert` | `GET /api/v1/midi/status/{job_id}` |
+
+Voice cloning, voice changer, media conversion, audiobooks and podcasts follow the same rules; see their reference pages ([voices](/api-reference/voice-management), [voice changer](/api-reference/voice-changer), [audiobooks](/api-reference/audiobook), [podcasts](/api-reference/podcast)) for their endpoints.
 
 ## Which calls are safe to retry
 
 | Call | Safe to retry? |
 | --- | --- |
 | Any `GET` (status, job lists) | Always |
-| `POST` submit **with** an `Idempotency-Key` | Yes, with the same key and body |
+| `POST` submit **with** an `Idempotency-Key`, on an endpoint that supports it | Yes, with the same key and body |
 | `POST` submit **without** an `Idempotency-Key` | No, a retry can create and charge a second job |
 
-## Complete example (bash)
+## Complete example: music (bash)
 
 ```bash
 API="https://api.audiopod.ai/api/v1/music"
@@ -88,7 +104,7 @@ while true; do
 done
 ```
 
-## Python example
+## Python example (music)
 
 ```python
 import os, time, uuid, requests

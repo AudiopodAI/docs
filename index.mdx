@@ -111,6 +111,10 @@ Pay-as-you-go. No subscriptions required. Add funds to your wallet and use.
 
 ---
 
+## Building a reliable client
+
+Every job is asynchronous. Use short timeouts, send an `Idempotency-Key` on job-creating requests, store the returned job ID and poll only that ID. See [Building a reliable client](/guides/reliable-clients).
+
 ## Resources
 
 <Columns cols={3}>
