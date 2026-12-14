@@ -258,6 +258,8 @@ POST https://mcp.audiopod.ai
 }
 ```
 
+`generate_music` also accepts an optional `idempotency_key`: calling again with the same key and arguments returns the original job instead of charging for a new one. Store the returned `job_id` and poll only that ID; never guess or increment job IDs. The same applies to every job tool; see [Building a reliable client](/guides/reliable-clients).
+
 The response includes a `structuredContent.job_id` — long-running tools return a job id immediately. Poll the matching `/api/v1/<service>/jobs/<id>` endpoint, or call `tools/call` again with the `jobs` lookup tool wired into your CLI.
 
 ---

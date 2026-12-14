@@ -88,6 +88,7 @@ console.log(song.output_url);
 - Leave `duration` out (or pass `-1`) to let the length follow the music.
 - Want to read and change the composition before recording it? Use score-first music: `client.music.compose(...)` then `record_score(...)` / `recordScore(...)`. See [Choosing how to make music](/api-reference/music/choosing).
 - Generated tracks stay in your account; see the [music jobs](/api-reference/music/jobs) reference to list and re-fetch them.
+- Calling the REST API directly? Use timeouts, an `Idempotency-Key` and `poll_after_seconds` as described in [Building a reliable client](/guides/reliable-clients).
 
 ## From an AI agent
 

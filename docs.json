@@ -65,7 +65,8 @@
                   "guides/stem-separation",
                   "guides/audio-to-midi",
                   "guides/audiostudio",
-                  "guides/auto-dj"
+                  "guides/auto-dj",
+                  "guides/reliable-clients"
                 ]
               }
             ]
