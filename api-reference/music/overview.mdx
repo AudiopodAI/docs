@@ -78,8 +78,9 @@ The fastest way to generate music. Just describe what you want:
   <Tab title="cURL">
     ```bash
     # Create job
-    JOB=$(curl -s -X POST "https://api.audiopod.ai/api/v1/music/simple" \
+    JOB=$(curl -s --connect-timeout 10 --max-time 30 -X POST "https://api.audiopod.ai/api/v1/music/simple" \
       -H "X-API-Key: $AUDIOPOD_API_KEY" \
+      -H "Idempotency-Key: $(uuidgen)" \
       -H "Content-Type: application/json" \
       -d '{"query": "a soft Bengali love song for a quiet evening"}')
 
@@ -88,13 +89,13 @@ The fastest way to generate music. Just describe what you want:
 
     # Poll for completion
     while true; do
-      STATUS=$(curl -s "https://api.audiopod.ai/api/v1/music/jobs/$JOB_ID/status" \
+      STATUS=$(curl -s --connect-timeout 10 --max-time 30 "https://api.audiopod.ai/api/v1/music/jobs/$JOB_ID/status" \
         -H "X-API-Key: $AUDIOPOD_API_KEY")
       STATE=$(echo $STATUS | jq -r '.status')
       echo "Status: $STATE"
       [ "$STATE" = "COMPLETED" ] && echo "URL: $(echo $STATUS | jq -r '.output_url')" && break
       [ "$STATE" = "FAILED" ] && echo "Failed" && break
-      sleep 5
+      sleep "$(echo $STATUS | jq -r '.poll_after_seconds // 5')"
     done
     ```
   </Tab>
@@ -208,6 +209,8 @@ All music generation is asynchronous:
 2. **Poll** the job status endpoint → `"PROCESSING"` while generating
 3. **Complete** → `status: "COMPLETED"` with `output_url` and `output_urls` (multiple formats)
 4. **Failed** → `status: "FAILED"` with `error_message` (use retry endpoint to re-queue)
+
+While a job runs, the status response includes `progress` (0–100, advancing during generation) and `poll_after_seconds` (wait that long before the next poll; `null` once finished), plus a `Retry-After` header. Send an `Idempotency-Key` header (up to 200 characters) on every submit: retrying with the same key and body returns the original job and is not charged again; the same key with a different body returns `422` `IDEMPOTENCY_KEY_REUSED`. Store the returned `job_id` and poll only that ID. See [Building a reliable client](/guides/reliable-clients).
 
 ## Pricing
 
