@@ -1,7 +1,7 @@
 ---
 title: "Speaker separation best practices"
 sidebarTitle: "Speaker separation"
-description: "Choosing diarize or extract, speaker counts, crosstalk handling and transcripts."
+description: "Choosing diarize, extract or separate, speaker counts, crosstalk handling and transcripts."
 ---
 
 How to get clean, correctly split speakers from AudioDiarize, AudioPod's speaker separation: pick the right job, tell it how many speakers to expect, and start from a clean recording.
@@ -9,7 +9,8 @@ How to get clean, correctly split speakers from AudioDiarize, AudioPod's speaker
 ## Pick the right job
 
 - **Diarize** (`POST /api/v1/speaker/diarize`) returns a timeline of who spoke when. No audio files.
-- **Extract** (`POST /api/v1/speaker/extract`) returns one audio file per speaker, plus the timeline. Use it for interviews, podcasts and meetings where people take turns.
+- **Extract** (`POST /api/v1/speaker/extract`) returns one audio file per speaker, plus the timeline. Use it for interviews, podcasts and meetings where people take turns. It also splits the moments where they talk over each other.
+- **Separate** (`POST /api/v1/speaker/separate`) splits 2 to 4 voices that overlap all the way through, where nobody talks alone. Set `num_voices` (2, 3 or 4). It costs the same per minute as Extract.
 
 Each takes a file upload or a `url`. Extract also takes an `upload_id` from `POST /api/v1/uploads/presign`, which is the way to send large files.
 

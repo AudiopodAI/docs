@@ -120,6 +120,25 @@ Extract speakers from audio/video URLs (YouTube, Vimeo, etc.).
 }
 ```
 
+### Voices that overlap throughout
+
+Extract needs each person to talk alone somewhere in the recording. When 2 to 4 voices overlap all the way through, use Separate instead. It costs the same per minute.
+
+```bash
+curl -X POST "https://api.audiopod.ai/api/v1/speaker/separate?num_voices=2&mode=voice_only" \
+  -H "X-API-Key: your_api_key" \
+  -F "file=@two_people_at_once.mp3"
+```
+
+| Query parameter | Values | Default |
+|-----------------|--------|---------|
+| `num_voices` | `2`, `3` or `4` | `2` |
+| `model` | `fast`, or `high-quality` (cleaner, slower) | `fast` |
+| `mode` | `voice_only` for speech, `extract_vocals_first` for singing over music | `extract_vocals_first` |
+| `include_transcription` | `true` or `false` | `false` |
+
+Poll the returned `id` with [Get Job Status](#get-job-status), as for Extract.
+
 ## Job Management
 
 ### Get Job Status
