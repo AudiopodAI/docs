@@ -32,8 +32,7 @@
               "quickstarts/audio-to-midi",
               "quickstarts/noise-reduction",
               "quickstarts/audiobook",
-              "quickstarts/podcast",
-              "quickstarts/media-conversion"
+              "quickstarts/podcast"
             ]
           },
           {
@@ -58,8 +57,7 @@
                 "pages": [
                   "guides/speech-to-text",
                   "guides/speaker-separation",
-                  "guides/noise-reduction",
-                  "guides/media-converter"
+                  "guides/noise-reduction"
                 ]
               },
               {
@@ -244,6 +242,8 @@
   },
   "redirects": [
     { "source": "/openapi.json", "destination": "https://api.audiopod.ai/api/v1/openapi.json", "permanent": false },
-    { "source": "/api-reference/openapi.json", "destination": "https://api.audiopod.ai/api/v1/openapi.json", "permanent": false }
+    { "source": "/api-reference/openapi.json", "destination": "https://api.audiopod.ai/api/v1/openapi.json", "permanent": false },
+    { "source": "/quickstarts/media-conversion", "destination": "https://audiopod.ai/features/media-converter", "permanent": true },
+    { "source": "/guides/media-converter", "destination": "https://audiopod.ai/features/media-converter", "permanent": true }
   ]
 }
