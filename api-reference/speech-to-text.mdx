@@ -39,204 +39,99 @@ Transcribe audio from YouTube or other video platforms.
     ```python
     from audiopod import Client
 
-    client = Client()
+    client = Client()  # reads AUDIOPOD_API_KEY
 
-    # Simple YouTube transcription
-    transcription = client.transcription.transcribe_from_url(
-        url="https://youtube.com/watch?v=example123",
-        wait_for_completion=True  # Wait for result
+    # Start the job and wait until it completes
+    job = client.transcription.transcribe(
+        url="https://example.com/interview.mp3",
+        language="en",              # optional: detected automatically if omitted
+        speaker_diarization=True,   # optional: label who said what
+        wait_for_completion=True,
     )
+    print(f"Duration: {job['total_duration']}s")
+    print(f"Language: {job['detected_language']}")
 
-    print(f"Transcription completed!")
-    print(f"Duration: {transcription.duration}s")
-    print(f"Language: {transcription.language}")
-    print(f"Full text: {transcription.text}")
+    # The text is on the transcript, not on the job
+    transcript = client.transcription.get_transcript(job["id"])
+    for seg in transcript["segments"]:
+        print(f"[{seg['start']:.2f}s - {seg['end']:.2f}s] {seg.get('speaker_label', '')}: {seg['text']}")
+    ```
 
-    # Advanced transcription with speaker diarization
-    advanced_transcription = client.transcription.transcribe_from_url(
-        url="https://youtube.com/watch?v=example123",
-        language="en",  # Optional: auto-detect if not specified
-        model_type="premium",  # "premium" / "premium-diarized"; omit for Standard accuracy
-        enable_speaker_diarization=True,
-        min_speakers=2,
-        max_speakers=5,
-        enable_word_timestamps=True,
-        enable_confidence_scores=True,
-        chunk_duration=1800,  # 30 minutes per chunk
-        wait_for_completion=True
-    )
+    To start a job without waiting, leave out `wait_for_completion`. The response
+    then holds `job_id`:
 
-    # Access speaker-separated text
-    for segment in advanced_transcription.segments:
-        speaker = segment.get('speaker', 'Unknown')
-        text = segment['text']
-        start_time = segment['start']
-        end_time = segment['end']
-        confidence = segment.get('confidence', 0.0)
-        
-        print(f"[{start_time:.2f}s - {end_time:.2f}s] {speaker}: {text} (confidence: {confidence:.2f})")
-
-    # Batch processing multiple URLs
-    urls = [
-        "https://youtube.com/watch?v=video1",
-        "https://youtube.com/watch?v=video2",
-        "https://vimeo.com/123456789"
-    ]
-
-    batch_results = client.transcription.transcribe_batch_from_urls(
-        urls=urls,
-        enable_speaker_diarization=True,
-        model_type="premium",
-        wait_for_completion=True
-    )
-
-    for i, result in enumerate(batch_results):
-        print(f"\nVideo {i+1}: {urls[i]}")
-        print(f"Status: {result.status}")
-        if result.status == "completed":
-            print(f"Text preview: {result.text[:100]}...")
+    ```python
+    started = client.transcription.transcribe(url="https://example.com/interview.mp3")
+    job = client.transcription.wait_for_completion(started["job_id"])
     ```
   </Tab>
   <Tab title="Node.js">
-    ```javascript
-    const { AudioPodClient } = require('audiopod-js');
+    ```typescript
+    import AudioPod from 'audiopod';
 
-    const client = new AudioPodClient();
+    const client = new AudioPod(); // reads AUDIOPOD_API_KEY
 
-    async function transcribeYouTubeVideo() {
-      try {
-        // Simple transcription
-        const transcription = await client.transcription.transcribeFromUrl({
-          url: "https://youtube.com/watch?v=example123",
-          waitForCompletion: true
-        });
+    // Start the job and wait until it completes
+    const job = await client.transcription.transcribe({
+      url: 'https://example.com/interview.mp3',
+      language: 'en',           // optional: detected automatically if omitted
+      speakerDiarization: true, // optional: label who said what
+      minSpeakers: 2,
+      maxSpeakers: 5,
+    });
+    console.log(`Duration: ${job.total_duration}s`);
+    console.log(`Language: ${job.detected_language}`);
 
-        console.log(`Transcription completed!`);
-        console.log(`Duration: ${transcription.duration}s`);
-        console.log(`Language: ${transcription.language}`);
-        console.log(`Full text: ${transcription.text}`);
-
-        // Advanced transcription with speaker diarization
-        const advancedTranscription = await client.transcription.transcribeFromUrl({
-          url: "https://youtube.com/watch?v=example123",
-          language: "en",
-          modelType: "premium",
-          enableSpeakerDiarization: true,
-          minSpeakers: 2,
-          maxSpeakers: 5,
-          enableWordTimestamps: true,
-          enableConfidenceScores: true,
-          chunkDuration: 1800,
-          waitForCompletion: true
-        });
-
-        // Process speaker-separated segments
-        advancedTranscription.segments.forEach(segment => {
-          const speaker = segment.speaker || 'Unknown';
-          const text = segment.text;
-          const startTime = segment.start;
-          const endTime = segment.end;
-          const confidence = segment.confidence || 0.0;
-          
-          console.log(`[${startTime.toFixed(2)}s - ${endTime.toFixed(2)}s] ${speaker}: ${text} (confidence: ${confidence.toFixed(2)})`);
-        });
-
-        // Batch processing
-        const urls = [
-          "https://youtube.com/watch?v=video1",
-          "https://youtube.com/watch?v=video2",
-          "https://vimeo.com/123456789"
-        ];
-
-        const batchResults = await client.transcription.transcribeBatchFromUrls({
-          urls: urls,
-          enableSpeakerDiarization: true,
-          modelType: "premium",
-          waitForCompletion: true
-        });
-
-        batchResults.forEach((result, index) => {
-          console.log(`\nVideo ${index + 1}: ${urls[index]}`);
-          console.log(`Status: ${result.status}`);
-          if (result.status === "completed") {
-            console.log(`Text preview: ${result.text.substring(0, 100)}...`);
-          }
-        });
-
-      } catch (error) {
-        console.error('Transcription error:', error.message);
-      }
+    // The text is on the transcript, not on the job
+    const transcript = await client.transcription.getTranscript(job.id);
+    for (const seg of transcript.segments) {
+      console.log(`[${seg.start}s - ${seg.end}s] ${seg.speaker_label ?? ''}: ${seg.text}`);
     }
-
-    transcribeYouTubeVideo();
     ```
   </Tab>
   <Tab title="Raw HTTP">
     ```python
-    import requests
+    import os
     import time
-    
-    # Start transcription job
+
+    import requests
+
+    headers = {"X-API-Key": os.environ["AUDIOPOD_API_KEY"]}
+
     response = requests.post(
         "https://api.audiopod.ai/api/v1/transcription/transcribe",
-        headers={"X-API-Key": api_key},
+        headers=headers,
         json={
-            "source_urls": [
-                "https://youtube.com/watch?v=example123",
-                "https://vimeo.com/123456789"
-            ],
-            "language": "en",  # Optional: auto-detect if not specified
-            "model_type": "premium",
+            "source_urls": ["https://example.com/interview.mp3"],  # up to 15 links
+            "language": "en",         # optional
+            "model_type": "premium",  # optional: omit for Standard accuracy
             "enable_speaker_diarization": True,
             "min_speakers": 2,
             "max_speakers": 5,
-            "enable_word_timestamps": True,
-            "enable_confidence_scores": True,
-            "chunk_duration": 1800  # 30 minutes
-        }
+        },
     )
-    
-    if response.status_code == 200:
-        job_data = response.json()
-        job_id = job_data["job_id"]
-        print(f"Transcription job created: {job_id}")
-        
-        # Poll for completion
-        while True:
-            status_response = requests.get(
-                f"https://api.audiopod.ai/api/v1/transcription/status/{job_id}",
-                headers={"X-API-Key": api_key}
-            )
-            
-            if status_response.status_code == 200:
-                status_data = status_response.json()
-                print(f"Status: {status_data['status']}")
-                
-                if status_data['status'] == 'completed':
-                    # Get final result
-                    result_response = requests.get(
-                        f"https://api.audiopod.ai/api/v1/transcription/result/{job_id}",
-                        headers={"X-API-Key": api_key}
-                    )
-                    
-                    if result_response.status_code == 200:
-                        result = result_response.json()
-                        print(f"Transcription text: {result['transcription']}")
-                        
-                        # Print speaker segments if diarization was enabled
-                        if 'segments' in result:
-                            for segment in result['segments']:
-                                speaker = segment.get('speaker', 'Unknown')
-                                text = segment['text']
-                                start = segment['start']
-                                end = segment['end']
-                                print(f"[{start:.2f}s - {end:.2f}s] {speaker}: {text}")
-                    break
-                elif status_data['status'] == 'failed':
-                    print(f"Transcription failed: {status_data.get('error', 'Unknown error')}")
-                    break
-                    
-            time.sleep(10)  # Wait 10 seconds before checking again
+    response.raise_for_status()
+    job_id = response.json()["job_id"]
+
+    # Poll until the job finishes
+    while True:
+        job = requests.get(
+            f"https://api.audiopod.ai/api/v1/transcription/jobs/{job_id}",
+            headers=headers,
+        ).json()
+        if job["status"] == "COMPLETED":
+            break
+        if job["status"] in ("FAILED", "CANCELLED"):
+            raise RuntimeError(job.get("error_message") or job["status"])
+        time.sleep(10)
+
+    transcript = requests.get(
+        f"https://api.audiopod.ai/api/v1/transcription/jobs/{job_id}/transcript",
+        headers=headers,
+        params={"format": "json"},
+    ).json()
+    for seg in transcript["segments"]:
+        print(f"[{seg['start']:.2f}s] {seg.get('speaker_label', '')}: {seg['text']}")
     ```
   </Tab>
   <Tab title="cURL">
@@ -291,313 +186,103 @@ Transcribe from uploaded audio or video files.
   <Tab title="Python">
     ```python
     from audiopod import Client
-    import os
 
     client = Client()
 
-    # Single file transcription
-    transcription = client.transcription.transcribe_from_file(
+    job = client.transcription.transcribe(
         audio_file="meeting_recording.mp3",
-        language="en",
-        model_type="premium",
-        enable_speaker_diarization=True,
-        min_speakers=2,
-        max_speakers=8,
-        enable_word_timestamps=True,
-        enable_confidence_scores=True,
-        wait_for_completion=True
+        speaker_diarization=True,
+        wait_for_completion=True,
     )
+    transcript = client.transcription.get_transcript(job["id"])
 
-    print(f"Transcription completed!")
-    print(f"File: {transcription.source_file}")
-    print(f"Duration: {transcription.duration}s")
-    print(f"Language: {transcription.language}")
-    print(f"Full text: {transcription.text}")
+    # Print one line per speaker turn
+    current = None
+    for seg in transcript["segments"]:
+        speaker = seg.get("speaker_label", "Unknown")
+        if speaker != current:
+            print(f"\n{speaker}:")
+            current = speaker
+        print(f"  {seg['text'].strip()}")
+    ```
 
-    # Access detailed segments with speakers
-    for segment in transcription.segments:
-        speaker = segment.get('speaker', 'Unknown')
-        text = segment['text']
-        start_time = segment['start']
-        end_time = segment['end']
-        confidence = segment.get('confidence', 0.0)
-        
-        print(f"[{start_time:.2f}s - {end_time:.2f}s] {speaker}: {text}")
+    For several files, start every job first, then wait for each one:
 
-    # Batch file transcription
-    audio_files = [
-        "meeting_recording.mp3",
-        "interview.wav", 
-        "presentation.mp4",
-        "podcast_episode.m4a"
-    ]
+    ```python
+    paths = ["meeting_recording.mp3", "interview.wav", "podcast_episode.m4a"]
+    started = {p: client.transcription.transcribe(audio_file=p)["job_id"] for p in paths}
 
-    batch_results = client.transcription.transcribe_batch_from_files(
-        audio_files=audio_files,
-        enable_speaker_diarization=True,
-        model_type="premium",
-        enable_word_timestamps=True,
-        chunk_duration=1800,  # 30 minutes per chunk
-        wait_for_completion=True
-    )
-
-    # Process results
-    for i, result in enumerate(batch_results):
-        print(f"\nFile {i+1}: {audio_files[i]}")
-        print(f"Status: {result.status}")
-        if result.status == "completed":
-            print(f"Duration: {result.duration}s")
-            print(f"Language: {result.language}")
-            print(f"Text preview: {result.text[:100]}...")
-            
-            # Save transcription to file
-            output_file = f"transcript_{i+1}.txt"
-            with open(output_file, 'w', encoding='utf-8') as f:
-                f.write(result.text)
-            print(f"Saved to: {output_file}")
-
-    # Advanced file processing with custom settings
-    def process_interview_file(file_path):
-        """Process interview with optimized settings"""
-        
-        transcription = client.transcription.transcribe_from_file(
-            audio_file=file_path,
-            model_type="premium",  # Premium accuracy
-            enable_speaker_diarization=True,
-            min_speakers=2,  # Interviewer + interviewee
-            max_speakers=4,  # Allow for additional participants
-            enable_word_timestamps=True,
-            enable_confidence_scores=True,
-            language="auto",  # Auto-detect language
-            wait_for_completion=True
-        )
-        
-        # Generate formatted transcript
-        formatted_output = []
-        current_speaker = None
-        
-        for segment in transcription.segments:
-            speaker = segment.get('speaker', 'Unknown')
-            text = segment['text'].strip()
-            
-            if speaker != current_speaker:
-                formatted_output.append(f"\n{speaker}:")
-                current_speaker = speaker
-                
-            formatted_output.append(f" {text}")
-        
-        return ''.join(formatted_output)
-
-    # Process interview
-    interview_transcript = process_interview_file("important_interview.wav")
-    print("\nFormatted Interview Transcript:")
-    print(interview_transcript)
+    for path, job_id in started.items():
+        client.transcription.wait_for_completion(job_id)
+        transcript = client.transcription.get_transcript(job_id)
+        with open(f"{path}.txt", "w", encoding="utf-8") as f:
+            f.write(" ".join(seg["text"].strip() for seg in transcript["segments"]))
     ```
   </Tab>
   <Tab title="Node.js">
-    ```javascript
-    const { AudioPodClient } = require('audiopod-js');
-    const fs = require('fs');
-    const path = require('path');
+    ```typescript
+    import AudioPod from 'audiopod';
+    import { writeFile } from 'node:fs/promises';
 
-    const client = new AudioPodClient();
+    const client = new AudioPod();
 
-    async function transcribeAudioFiles() {
-      try {
-        // Single file transcription
-        const transcription = await client.transcription.transcribeFromFile({
-          audioFile: fs.createReadStream('meeting_recording.mp3'),
-          language: "en",
-          modelType: "premium",
-          enableSpeakerDiarization: true,
-          minSpeakers: 2,
-          maxSpeakers: 8,
-          enableWordTimestamps: true,
-          enableConfidenceScores: true,
-          waitForCompletion: true
-        });
+    // upload() starts the job and returns at once. Its id is in job_id.
+    const started = await client.transcription.upload({
+      file: './meeting_recording.mp3',
+      speakerDiarization: true,
+    });
+    const job = await client.transcription.waitForCompletion(started.job_id ?? started.id);
 
-        console.log(`Transcription completed!`);
-        console.log(`File: ${transcription.sourceFile}`);
-        console.log(`Duration: ${transcription.duration}s`);
-        console.log(`Language: ${transcription.language}`);
-        console.log(`Full text: ${transcription.text}`);
-
-        // Process segments with speakers
-        transcription.segments.forEach(segment => {
-          const speaker = segment.speaker || 'Unknown';
-          const text = segment.text;
-          const startTime = segment.start;
-          const endTime = segment.end;
-          const confidence = segment.confidence || 0.0;
-          
-          console.log(`[${startTime.toFixed(2)}s - ${endTime.toFixed(2)}s] ${speaker}: ${text}`);
-        });
-
-        // Batch processing
-        const audioFiles = [
-          'meeting_recording.mp3',
-          'interview.wav', 
-          'presentation.mp4',
-          'podcast_episode.m4a'
-        ];
-
-        const fileStreams = audioFiles.map(file => ({
-          file: fs.createReadStream(file),
-          name: path.basename(file)
-        }));
-
-        const batchResults = await client.transcription.transcribeBatchFromFiles({
-          audioFiles: fileStreams,
-          enableSpeakerDiarization: true,
-          modelType: "premium",
-          enableWordTimestamps: true,
-          chunkDuration: 1800,
-          waitForCompletion: true
-        });
-
-        // Process batch results
-        batchResults.forEach((result, index) => {
-          console.log(`\nFile ${index + 1}: ${audioFiles[index]}`);
-          console.log(`Status: ${result.status}`);
-          if (result.status === "completed") {
-            console.log(`Duration: ${result.duration}s`);
-            console.log(`Language: ${result.language}`);
-            console.log(`Text preview: ${result.text.substring(0, 100)}...`);
-            
-            // Save transcription to file
-            const outputFile = `transcript_${index + 1}.txt`;
-            fs.writeFileSync(outputFile, result.text, 'utf8');
-            console.log(`Saved to: ${outputFile}`);
-          }
-        });
-
-        // Advanced processing function for interviews
-        async function processInterviewFile(filePath) {
-          const transcription = await client.transcription.transcribeFromFile({
-            audioFile: fs.createReadStream(filePath),
-            modelType: "premium",
-            enableSpeakerDiarization: true,
-            minSpeakers: 2,
-            maxSpeakers: 4,
-            enableWordTimestamps: true,
-            enableConfidenceScores: true,
-            language: "auto",
-            waitForCompletion: true
-          });
-          
-          // Format transcript with speaker labels
-          const formattedOutput = [];
-          let currentSpeaker = null;
-          
-          transcription.segments.forEach(segment => {
-            const speaker = segment.speaker || 'Unknown';
-            const text = segment.text.trim();
-            
-            if (speaker !== currentSpeaker) {
-              formattedOutput.push(`\n${speaker}:`);
-              currentSpeaker = speaker;
-            }
-            
-            formattedOutput.push(` ${text}`);
-          });
-          
-          return formattedOutput.join('');
-        }
-
-        // Process an interview
-        const interviewTranscript = await processInterviewFile('important_interview.wav');
-        console.log('\nFormatted Interview Transcript:');
-        console.log(interviewTranscript);
-
-      } catch (error) {
-        console.error('Transcription error:', error.message);
-      }
-    }
-
-    transcribeAudioFiles();
+    // 'json', 'txt', 'srt' or 'vtt'
+    const srt = await client.transcription.getTranscript(job.id, 'srt');
+    await writeFile('meeting_recording.srt', srt);
     ```
   </Tab>
   <Tab title="Raw HTTP">
     ```python
-    import requests
     import os
+    import time
 
-    # Prepare files for upload
-    files_to_transcribe = [
-        "meeting_recording.mp3",
-        "interview.wav",
-        "presentation.mp4"
-    ]
-    
-    files = []
-    for file_path in files_to_transcribe:
-        if os.path.exists(file_path):
-            files.append(('files', open(file_path, 'rb')))
-    
-    # Upload and transcribe
-    response = requests.post(
-        "https://api.audiopod.ai/api/v1/transcription/transcribe-upload",
-        headers={"X-API-Key": api_key},
-        data={
-            "language": "en",
-            "model_type": "premium",
-            "enable_speaker_diarization": True,
-            "min_speakers": 1,
-            "max_speakers": 10,
-            "enable_word_timestamps": True,
-            "enable_confidence_scores": True,
-            "chunk_duration": 1800
-        },
-        files=files
+    import requests
+
+    headers = {"X-API-Key": os.environ["AUDIOPOD_API_KEY"]}
+
+    with open("meeting_recording.mp3", "rb") as audio:
+        response = requests.post(
+            "https://api.audiopod.ai/api/v1/transcription/transcribe-upload",
+            headers=headers,
+            files=[("files", audio)],  # repeat the "files" field to send several
+            data={
+                "language": "en",
+                "model_type": "premium",  # optional: omit for Standard accuracy
+                "enable_speaker_diarization": "true",
+                "min_speakers": 2,
+                "max_speakers": 8,
+            },
+        )
+    response.raise_for_status()
+    job_id = response.json()["job_id"]
+
+    # Poll until the job finishes
+    while True:
+        job = requests.get(
+            f"https://api.audiopod.ai/api/v1/transcription/jobs/{job_id}",
+            headers=headers,
+        ).json()
+        if job["status"] == "COMPLETED":
+            break
+        if job["status"] in ("FAILED", "CANCELLED"):
+            raise RuntimeError(job.get("error_message") or job["status"])
+        time.sleep(10)
+
+    # json, txt, srt, vtt, pdf, docx or html
+    txt = requests.get(
+        f"https://api.audiopod.ai/api/v1/transcription/jobs/{job_id}/transcript",
+        headers=headers,
+        params={"format": "txt"},
     )
-    
-    # Close file handles
-    for _, file_obj in files:
-        file_obj.close()
-    
-    if response.status_code == 200:
-        job_data = response.json()
-        job_id = job_data['job_id']
-        print(f"Upload transcription job: {job_id}")
-        
-        # Poll for completion
-        import time
-        while True:
-            status_response = requests.get(
-                f"https://api.audiopod.ai/api/v1/transcription/jobs/{job_id}",
-                headers={"X-API-Key": api_key}
-            )
-            
-            if status_response.status_code == 200:
-                status_data = status_response.json()
-                print(f"Status: {status_data['status']}")
-                
-                if status_data['status'] == 'COMPLETED':
-                    # Get transcription result
-                    result_response = requests.get(
-                        f"https://api.audiopod.ai/api/v1/transcription/transcript/{job_id}",
-                        headers={"X-API-Key": api_key}
-                    )
-                    
-                    if result_response.status_code == 200:
-                        transcript_data = result_response.json()
-                        print(f"Transcription completed!")
-                        print(f"Full text: {transcript_data['transcript']}")
-                        
-                        # Save to file
-                        with open(f"transcript_{job_id}.txt", 'w', encoding='utf-8') as f:
-                            f.write(transcript_data['transcript'])
-                        print(f"Saved to transcript_{job_id}.txt")
-                    break
-                elif status_data['status'] == 'FAILED':
-                    print(f"Transcription failed: {status_data.get('error', 'Unknown error')}")
-                    break
-                    
-            time.sleep(15)  # Check every 15 seconds
-    else:
-        print(f"Upload failed: {response.status_code}")
-        print(response.text)
+    with open(f"transcript_{job_id}.txt", "wb") as f:
+        f.write(txt.content)
     ```
   </Tab>
   <Tab title="cURL">
@@ -1118,23 +803,21 @@ def transcribe_efficiently(audio_files, language="auto"):
 
 ## Pricing
 
-Transcription pricing is based on audio duration:
+Transcription is billed by audio duration. Speaker labels, word timestamps and transcript edits do not change the price.
 
-| Service | Cost | Description |
-|---------|------|-------------|
-| Basic Transcription | 220 credits/minute | Text-only transcription |
-| With Speaker Diarization | 220 credits/minute | Speaker identification included |
-| With Word Timestamps | 220 credits/minute | Word-level timing data |
-| Transcript Editing | Free | No additional cost for edits |
+| Path | Rate | One hour |
+|------|------|----------|
+| **API wallet** (API key, USD) | **$0.01 per minute** | **$0.60** |
+| **Account credits** (signed in, subscription or pay-as-you-go) | **220 credits per minute** | 13,200 credits |
 
-### Cost Examples
+### Cost examples: API wallet
 
-| Duration | Features | Credits | USD Cost |
-|----------|----------|---------|----------|
-| 10 minutes | Basic transcription | 2,200 | $0.29 |
-| 30 minutes | With speakers + timestamps | 6,600 | $0.88 |
-| 1 hour | Full features | 13,200 | $1.76 |
-| 2 hours | Full features | 26,400 | $3.52 |
+| Duration | USD cost |
+|----------|----------|
+| 10 minutes | $0.10 |
+| 30 minutes | $0.30 |
+| 1 hour | $0.60 |
+| 2 hours | $1.20 |
 
 ## Next Steps
 

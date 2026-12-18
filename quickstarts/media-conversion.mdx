@@ -1,0 +1,127 @@
+---
+title: "Convert audio and video files"
+sidebarTitle: "Media conversion"
+description: "Convert audio and video between formats, pull the audio out of a video, or trim a clip over HTTP: send a file or link, poll the job, download the result."
+---
+
+**What you get:** your file in a new format, as a download link. The same call can pull the audio out of a video, trim a clip, or change the bitrate and sample rate.
+
+**Price:** listed at $0.01 per minute of media with an API key.
+
+**Input:** a local file up to 1 GB, or a direct link to a file.
+
+<Note>
+If you already run ffmpeg on your own servers, use that. This is for apps that can't, or that want conversion next to other AudioPod jobs.
+</Note>
+
+## 1. Set your key
+
+```bash
+export AUDIOPOD_API_KEY="ap_..."
+```
+
+Get a key in your [dashboard](https://www.audiopod.ai/dashboard/account/api-keys). The Python example needs `pip install requests`. The JavaScript example needs Node 18 or later.
+
+## 2. Convert
+
+<CodeGroup>
+```python Python
+import os
+import time
+
+import requests
+
+BASE = "https://api.audiopod.ai/api/v1/media-converter"
+HEADERS = {"X-API-Key": os.environ["AUDIOPOD_API_KEY"]}
+
+with open("talk.mp4", "rb") as media:
+    res = requests.post(
+        f"{BASE}/convert",
+        headers=HEADERS,
+        files={"file": media},  # or drop this and add "input_url" to data
+        data={"output_format": "mp3", "audio_quality": "high"},
+    )
+res.raise_for_status()
+job = res.json()
+
+while job["status"] not in ("COMPLETED", "FAILED", "CANCELLED"):
+    time.sleep(3)
+    res = requests.get(f"{BASE}/jobs/{job['id']}", headers=HEADERS)
+    res.raise_for_status()
+    job = res.json()
+
+if job["status"] != "COMPLETED":
+    raise RuntimeError(job.get("error_message") or job["status"])
+
+with open("talk.mp3", "wb") as f:
+    f.write(requests.get(job["download_url"]).content)
+```
+
+```javascript JavaScript
+import { readFile, writeFile } from "node:fs/promises";
+
+const BASE = "https://api.audiopod.ai/api/v1/media-converter";
+const headers = { "X-API-Key": process.env.AUDIOPOD_API_KEY };
+
+async function call(url, options = {}) {
+  const res = await fetch(url, { headers, ...options });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+const form = new FormData();
+form.append("file", new Blob([await readFile("talk.mp4")]), "talk.mp4"); // or form.append("input_url", "https://...")
+form.append("output_format", "mp3");
+form.append("audio_quality", "high");
+let job = await call(`${BASE}/convert`, { method: "POST", body: form });
+
+while (!["COMPLETED", "FAILED", "CANCELLED"].includes(job.status)) {
+  await new Promise((resolve) => setTimeout(resolve, 3_000));
+  job = await call(`${BASE}/jobs/${job.id}`);
+}
+if (job.status !== "COMPLETED") throw new Error(job.error_message ?? job.status);
+
+const out = await fetch(job.download_url);
+await writeFile("talk.mp3", Buffer.from(await out.arrayBuffer()));
+```
+
+```bash cURL
+curl -X POST "https://api.audiopod.ai/api/v1/media-converter/convert" \
+  -H "X-API-Key: $AUDIOPOD_API_KEY" \
+  -F "input_url=https://example.com/talk.mp4" \
+  -F "output_format=mp3" \
+  -F "audio_quality=high"
+
+# Use the id from the response. download_url appears once status is COMPLETED.
+curl "https://api.audiopod.ai/api/v1/media-converter/jobs/JOB_ID" \
+  -H "X-API-Key: $AUDIOPOD_API_KEY"
+```
+</CodeGroup>
+
+## Common settings
+
+| You want | Send |
+|---|---|
+| Audio out of a video | An audio `output_format`, such as `mp3` or `wav` |
+| A one-minute clip | `start_time=90` and `end_time=150` (seconds) |
+| An exact bitrate | `audio_bitrate=192` (kbps, 32 to 320) |
+| Mono at 16 kHz | `channels=1` and `sample_rate=16000` |
+| A smaller video | `output_format=mp4` and `video_quality=720p` |
+
+**Audio formats:** `mp3`, `wav`, `aac`, `flac`, `ogg`, `opus`, `m4a`, `wma`, `aiff`. **Video formats:** `mp4`, `webm`, `avi`, `mkv`, `mov`, `wmv`, `flv`, `m4v`, `3gp`, `ogv`.
+
+## Know before you ship
+
+- Send a `file` or an `input_url`, not both.
+- An unsupported `output_format` is refused with `422` before a job is created.
+- Converting an MP3 to WAV does not bring back lost quality. It only makes the file bigger.
+- Download links last 1 hour. Request the job again for a fresh one.
+- `POST /api/v1/media-converter/bulk-convert` converts up to 20 links with the same settings.
+
+## From an AI agent
+
+Connected to the [AudioPod MCP server](/agents)? Ask: *"Convert https://example.com/master.wav to a high-quality MP3."* The agent calls `convert_media`, then `check_job_status` until it is done.
+
+<Card title="Media converter best practices" icon="lightbulb" href="/guides/media-converter">
+  Choosing an output format, audio and video quality settings, trimming and loudness.
+</Card>

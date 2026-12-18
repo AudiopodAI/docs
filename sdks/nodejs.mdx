@@ -113,7 +113,7 @@ modes.modes.forEach(m => {
 
 ## Transcription
 
-Convert audio to text with speaker diarization.
+Convert audio to text with speaker labels.
 
 ```typescript
 import AudioPod from 'audiopod';
@@ -121,13 +121,18 @@ import AudioPod from 'audiopod';
 const client = new AudioPod({ apiKey: 'ap_your_api_key' });
 
 // From URL
-const job = await client.transcription.create({ url: 'https://...' });
-const result = await client.transcription.waitForCompletion(job.id);
-console.log(result.transcript);
+const job = await client.transcription.transcribe({
+  url: 'https://example.com/interview.mp3',
+  speakerDiarization: true,
+}); // waits for completion
+const transcript = await client.transcription.getTranscript(job.id);
+for (const seg of transcript.segments) {
+  console.log(`${seg.speaker_label ?? ''}: ${seg.text}`);
+}
 
 // From file
-const job = await client.transcription.create({ file: './audio.mp3' });
-const result = await client.transcription.waitForCompletion(job.id);
+const started = await client.transcription.upload({ file: './audio.mp3' });
+const fileJob = await client.transcription.waitForCompletion(started.job_id ?? started.id);
 ```
 
 ---
@@ -142,9 +147,10 @@ import AudioPod from 'audiopod';
 const client = new AudioPod({ apiKey: 'ap_your_api_key' });
 
 // Clone a voice from audio sample
-const voice = await client.voice.clone({
-  file: './sample.wav',
-  name: 'My Voice'
+const voice = await client.voice.create({
+  name: 'My Voice',
+  audioFile: './sample.wav',
+  waitForReady: true
 });
 console.log(`Voice ID: ${voice.id}`);
 
@@ -153,6 +159,7 @@ const audio = await client.voice.generate({
   voiceId: voice.id,
   text: 'Hello, this is my cloned voice speaking!'
 });
+console.log(audio.output_url);
 ```
 
 ---
@@ -222,32 +229,37 @@ const ref = await client.music.reference({
 
 ## Audiobook
 
-Turn a manuscript into a finished, ACX-compliant audiobook. Use `produce()` for the whole pipeline in one call, or drive each step. See the [Audiobook API reference](/api-reference/audiobook) for the full surface.
+Turn a manuscript into a finished audiobook, checked against ACX's file specs. The [audiobook quickstart](/quickstarts/audiobook) walks through each step. See the [Audiobook API reference](/api-reference/audiobook) for the full surface.
 
 ```typescript
-// One call: manuscript in, ACX package out
-const result = await client.audiobook.produce({
-  title: 'The Lighthouse Keeper',
-  author: 'A. P. Tester',
-  file: 'book.epub',          // PDF / EPUB / DOCX / TXT  (or text: '...')
-  voiceId: 387,
-});
-console.log(result.download_url);              // presigned ACX package ZIP
-console.log(result.compliance_check.is_compliant);
+import AudioPod from 'audiopod';
 
-// Or drive each step
+const client = new AudioPod(); // reads AUDIOPOD_API_KEY
+
 const project = await client.audiobook.createProject({ title: 'My Book', author: 'Me' });
-const up = await client.audiobook.uploadManuscript(project.id, 'book.epub');
+const up = await client.audiobook.uploadManuscript(project.id, 'book.epub'); // PDF / EPUB / DOCX / TXT
 await client.audiobook.parseManuscript(project.id, up.file_key, 'book.epub');
+await client.audiobook.waitForParse(project.id);
+
+// Confirm you hold the audio rights. Narration and export are refused without it.
+const rights = await fetch(
+  `https://api.audiopod.ai/api/v1/audiobook/projects/${project.id}/rights-attestation`,
+  { method: 'POST', headers: { 'X-API-Key': process.env.AUDIOPOD_API_KEY! } },
+);
+if (!rights.ok) throw new Error(await rights.text());
 
 const voices = await client.audiobook.listVoices();      // available / recommended / custom
 const estimate = await client.audiobook.costEstimate(project.id);
 
-await client.audiobook.narrate(project.id, { voiceId: 387 });   // waits for all chapters
-const exp = await client.audiobook.exportAndWait(project.id);   // waits; runs ACX compliance check
+await client.audiobook.narrate(project.id, { voiceId: 387 }, { timeoutMs: 7_200_000 }); // waits for all chapters
+const exp = await client.audiobook.exportAndWait(project.id);   // waits for the package
 const manifest = await client.audiobook.download(project.id, exp.job_id);
 console.log(manifest.download_url);
 ```
+
+<Warning>
+In SDK 2.13.0 `client.audiobook.produce()` does not send the rights confirmation, so narration is refused with `400 RIGHTS_NOT_ATTESTED`. Use the steps above.
+</Warning>
 
 Generate an original book from a prompt instead of uploading:
 
@@ -256,8 +268,10 @@ const project = await client.audiobook.createProject({ title: 'Bedtime Tales' })
 await client.audiobook.generateBook(project.id, {
   prompt: 'Three calm bedtime stories about the sea', chapterCount: 3, wordsPerChapter: 500,
 });
-await client.audiobook.narrate(project.id, { voiceId: 387 });
+await client.audiobook.waitForParse(project.id);
 ```
+
+Then confirm the rights, narrate and export as above.
 
 ---
 
@@ -272,24 +286,31 @@ const client = new AudioPod({ apiKey: 'ap_your_api_key' });
 
 // Denoise audio file
 const clean = await client.denoiser.denoise({ file: './noisy.wav' });
-console.log(`Clean audio: ${clean.outputUrl}`);
+console.log(`Clean audio: ${clean.output_url}`);
 ```
 
 ---
 
 ## Speaker Separation
 
-Identify and separate multiple speakers.
+Get one audio file per speaker from a single recording. SDK 2.13.0 has no method for this in Node, so call the endpoint with `fetch`:
 
 ```typescript
-import AudioPod from 'audiopod';
+const base = 'https://api.audiopod.ai/api/v1/speaker';
+const headers = { 'X-API-Key': process.env.AUDIOPOD_API_KEY! };
 
-const client = new AudioPod({ apiKey: 'ap_your_api_key' });
-
-// Diarize speakers
-const speakers = await client.speaker.diarize({ url: 'https://...' });
-console.log(`Found ${speakers.segments.length} speaker segments`);
+const res = await fetch(`${base}/extract?num_speakers=2`, {
+  method: 'POST',
+  headers,
+  body: new URLSearchParams({ url: 'https://example.com/interview.mp3' }),
+});
+if (!res.ok) throw new Error(await res.text());
+const { id } = await res.json();
 ```
+
+Then poll `GET /api/v1/speaker/jobs/{id}` until `status` is `COMPLETED` and download each `result.speakers[].download_url`. The [speaker separation quickstart](/quickstarts/speaker-separation) has the whole script, including file upload and crosstalk handling.
+
+`client.speaker.diarize()` is a different job: it returns only a timeline of who spoke when, with no audio files.
 
 ---
 
@@ -303,15 +324,18 @@ import AudioPod from 'audiopod';
 const client = new AudioPod({ apiKey: 'ap_your_api_key' });
 
 // Check balance
-const balance = await client.wallet.balance();
+const balance = await client.wallet.getBalance();
 console.log(`Balance: ${balance.balance_usd}`);
 
 // Estimate cost before processing
-const estimate = await client.wallet.estimate('stem_extraction', 180);
+const estimate = await client.wallet.estimateCost({
+  serviceType: 'stem_extraction',
+  durationSeconds: 180
+});
 console.log(`Estimated cost: ${estimate.cost_usd}`);
 
 // Get usage history
-const usage = await client.wallet.usage();
+const usage = await client.wallet.getUsage();
 usage.logs.forEach(log => {
   console.log(`${log.service_type}: ${log.amount_usd}`);
 });
@@ -355,7 +379,7 @@ const job: StemExtractionJob = await client.stems.extract({
   mode: 'six' as StemMode
 });
 
-const balance: WalletBalance = await client.wallet.balance();
+const balance: WalletBalance = await client.wallet.getBalance();
 ```
 
 ---
@@ -380,7 +404,7 @@ const client = new AudioPod();
   <Card title="npm Package" icon="npm" href="https://www.npmjs.com/package/audiopod">
     View on npm
   </Card>
-  <Card title="GitHub" icon="github" href="https://github.com/audiopod-ai/audiopod-node">
+  <Card title="GitHub" icon="github" href="https://github.com/AudiopodAI/audiopod-sdk-node">
     Source code
   </Card>
   <Card title="Get API Key" icon="key" href="https://www.audiopod.ai/dashboard/account/api-keys">

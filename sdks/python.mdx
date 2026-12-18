@@ -114,7 +114,7 @@ for m in modes["modes"]:
 
 ## Transcription
 
-Convert audio to text with speaker diarization.
+Convert audio to text with speaker labels.
 
 ```python
 from audiopod import AudioPod
@@ -122,13 +122,18 @@ from audiopod import AudioPod
 client = AudioPod(api_key="ap_your_api_key")
 
 # From URL
-job = client.transcription.create(url="https://...")
-result = client.transcription.wait_for_completion(job["id"])
-print(result["transcript"])
+job = client.transcription.transcribe(
+    url="https://example.com/interview.mp3",
+    speaker_diarization=True,
+    wait_for_completion=True
+)
+transcript = client.transcription.get_transcript(job["id"])
+for seg in transcript["segments"]:
+    print(f"{seg.get('speaker_label', '')}: {seg['text']}")
 
-# From file
-job = client.transcription.create(file="./audio.mp3")
-result = client.transcription.wait_for_completion(job["id"])
+# From file, without waiting in the same call
+started = client.transcription.transcribe(audio_file="./audio.mp3")
+job = client.transcription.wait_for_completion(started["job_id"])
 ```
 
 ---
@@ -143,11 +148,20 @@ from audiopod import AudioPod
 client = AudioPod(api_key="ap_your_api_key")
 
 # Clone a voice from audio sample
-voice = client.voice.clone(
-    file="./sample.wav",
-    name="My Voice"
+voice = client.voice.create_voice(
+    name="My Voice",
+    audio_file="./sample.wav",
+    wait_for_ready=True
 )
 print(f"Voice ID: {voice['id']}")
+
+# Generate speech with the cloned voice
+speech = client.voice.generate_speech(
+    voice_id=voice["id"],
+    text="Hello, this is my cloned voice speaking!",
+    wait_for_completion=True
+)
+print(speech["output_url"])
 ```
 
 ---
@@ -222,32 +236,38 @@ ref_song = client.music.reference(
 
 ## Audiobook
 
-Turn a manuscript into a finished, ACX-compliant audiobook. Use `produce()` for the whole pipeline in one call, or drive each step. See the [Audiobook API reference](/api-reference/audiobook) for the full surface.
+Turn a manuscript into a finished audiobook, checked against ACX's file specs. The [audiobook quickstart](/quickstarts/audiobook) walks through each step. See the [Audiobook API reference](/api-reference/audiobook) for the full surface.
 
 ```python
-# One call: manuscript in, ACX package out
-result = client.audiobook.produce(
-    title="The Lighthouse Keeper",
-    author="A. P. Tester",
-    file="book.epub",          # PDF / EPUB / DOCX / TXT  (or text="...")
-    voice_id=387,
-)
-print(result["download_url"])   # presigned ACX package ZIP
-print(result["compliance_check"]["is_compliant"])
+import os
+import requests
+from audiopod import AudioPod
 
-# Or drive each step
+client = AudioPod(api_key=os.environ["AUDIOPOD_API_KEY"])
+
 project = client.audiobook.create_project(title="My Book", author="Me")
-up = client.audiobook.upload_manuscript(project["id"], file="book.epub")
+up = client.audiobook.upload_manuscript(project["id"], file="book.epub")  # PDF / EPUB / DOCX / TXT
 client.audiobook.parse_manuscript(project["id"], up["file_key"], "book.epub")
+client.audiobook.wait_for_parse(project["id"])
+
+# Confirm you hold the audio rights. Narration and export are refused without it.
+requests.post(
+    f"https://api.audiopod.ai/api/v1/audiobook/projects/{project['id']}/rights-attestation",
+    headers={"X-API-Key": os.environ["AUDIOPOD_API_KEY"]},
+).raise_for_status()
 
 voices = client.audiobook.list_voices()          # available / recommended / custom
 estimate = client.audiobook.cost_estimate(project["id"])
 
-client.audiobook.narrate(project["id"], voice_id=387)   # waits for all chapters
-export = client.audiobook.export(project["id"])         # waits; runs ACX compliance check
+client.audiobook.narrate(project["id"], voice_id=387, timeout=7200)  # waits for all chapters
+export = client.audiobook.export(project["id"])                      # waits for the package
 manifest = client.audiobook.download(project["id"], export["job_id"])
 print(manifest["download_url"])
 ```
+
+<Warning>
+In SDK 2.13.0 `client.audiobook.produce()` does not send the rights confirmation, so narration is refused with `400 RIGHTS_NOT_ATTESTED`. Use the steps above.
+</Warning>
 
 Generate an original book from a prompt instead of uploading:
 
@@ -255,8 +275,10 @@ Generate an original book from a prompt instead of uploading:
 project = client.audiobook.create_project(title="Bedtime Tales")
 client.audiobook.generate_book(project["id"], prompt="Three calm bedtime stories about the sea",
                                chapter_count=3, words_per_chapter=500)
-client.audiobook.narrate(project["id"], voice_id=387)
+client.audiobook.wait_for_parse(project["id"])
 ```
+
+Then confirm the rights, narrate and export as above.
 
 ---
 
@@ -278,17 +300,31 @@ print(f"Clean audio: {clean['output_url']}")
 
 ## Speaker Separation
 
-Identify and separate multiple speakers.
+Get one audio file per speaker from a single recording.
 
 ```python
+import time
 from audiopod import AudioPod
 
 client = AudioPod(api_key="ap_your_api_key")
 
-# Diarize speakers
-speakers = client.speaker.diarize(url="https://...")
-print(f"Found {len(speakers['segments'])} speaker segments")
+job = client.speaker.extract(audio_file="interview.mp3")  # or url="https://..."
+
+while True:
+    job = client.speaker.get_job(job["id"])
+    if job["status"] == "COMPLETED":
+        break
+    if job["status"] in ("FAILED", "CANCELLED"):
+        raise RuntimeError(job.get("error") or job["status"])
+    time.sleep(10)
+
+for speaker in job["result"]["speakers"]:
+    print(speaker["label"], speaker["download_url"])
 ```
+
+This call detects the number of speakers for you. To set the count or choose how crosstalk is handled, use the HTTP calls in the [speaker separation quickstart](/quickstarts/speaker-separation).
+
+`client.speaker.diarize()` is a different job: it returns only a timeline of who spoke when, with no audio files.
 
 ---
 
@@ -302,15 +338,15 @@ from audiopod import AudioPod
 client = AudioPod(api_key="ap_your_api_key")
 
 # Check balance
-balance = client.wallet.balance()
+balance = client.wallet.get_balance()
 print(f"Balance: {balance['balance_usd']}")
 
 # Estimate cost before processing
-estimate = client.wallet.estimate("stem_extraction", duration_seconds=180)
+estimate = client.wallet.estimate_cost("stem_extraction", duration_seconds=180)
 print(f"Estimated cost: {estimate['cost_usd']}")
 
 # Get usage history
-usage = client.wallet.usage()
+usage = client.wallet.get_usage_history()
 for log in usage["logs"]:
     print(f"{log['service_type']}: {log['amount_usd']}")
 ```
@@ -355,7 +391,7 @@ client = AudioPod()
   <Card title="PyPI Package" icon="python" href="https://pypi.org/project/audiopod/">
     View on PyPI
   </Card>
-  <Card title="GitHub" icon="github" href="https://github.com/audiopod-ai/audiopod-python">
+  <Card title="GitHub" icon="github" href="https://github.com/AudiopodAI/audiopod-sdk-python">
     Source code
   </Card>
   <Card title="Get API Key" icon="key" href="https://www.audiopod.ai/dashboard/account/api-keys">

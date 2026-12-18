@@ -11,6 +11,10 @@ description: "Transform voice characteristics in audio recordings using AudioPod
 
 AudioPod AI's Voice Changer API converts source audio to match target voice characteristics. Transform any speech recording to sound like a different voice while preserving the original speech content, timing, and emotional expression.
 
+<Warning>
+**The API does not return a download link for converted audio yet.** A finished job returns `output_path`, which is a storage path and not a URL you can open. Download the result from your [dashboard](https://www.audiopod.ai/dashboard). If your app needs to fetch the file itself, don't build on this endpoint yet.
+</Warning>
+
 ### Key Features
 
 - **Voice Conversion**: Transform source audio to match target voice characteristics
@@ -19,7 +23,7 @@ AudioPod AI's Voice Changer API converts source audio to match target voice char
 - **High Quality Processing**: Advanced voice-to-voice conversion for natural-sounding results
 - **Public Voice Support**: Access to both user-owned and public voice profiles
 - **Flexible Input**: Support for various audio formats (WAV, MP3, M4A, etc.)
-- **Real-time Processing**: Fast conversion for production workflows
+- **Asynchronous**: Conversion runs as a background job that you poll. It is not real-time
 
 ## Authentication
 
@@ -77,8 +81,9 @@ Transform the voice characteristics in a source audio file to match a target voi
 </Tabs>
 
 **Parameters:**
-- **`file`** (required): Source audio file containing speech to convert
+- **`file`**, **`url`** or **`upload_id`** (one is required): The source audio containing speech to convert
 - **`voice_uuid`** (required): UUID of the target voice profile to match
+- **`pitch_shift`** (optional): Pitch shift in semitones, -12 to +12 (default 0)
 
 **Voice UUID Sources:**
 - User's own custom voice profiles (from voice cloning)
@@ -90,15 +95,14 @@ Transform the voice characteristics in a source audio file to match a target voi
 ```json
 {
   "id": 123,
-  "status": "PROCESSING",
-  "progress": 0,
-  "source_type": "FILE",
-  "original_filename": "source_speech.wav",
-  "target_voice_uuid": "550e8400-e29b-41d4-a716-446655440000",
-  "target_voice_name": "Professional Speaker Voice",
+  "status": "PENDING",
   "created_at": "2024-01-15T10:30:00Z",
-  "task_id": "celery_task_uuid_here",
-  "user_id": "user_abc123def456"
+  "updated_at": null,
+  "completed_at": null,
+  "output_path": null,
+  "error_message": null,
+  "task_id": "job_task_uuid_here",
+  "original_filename": "source_speech.wav"
 }
 ```
 
@@ -129,6 +133,7 @@ Monitor the progress of voice conversion jobs.
         
         if conversion_status["status"] == "COMPLETED":
             print("Voice conversion complete!")
+            # A storage path, not a download URL
             print(f"Output path: {conversion_status.get('output_path')}")
             print(f"Original filename: {conversion_status.get('original_filename')}")
     ```
@@ -191,51 +196,9 @@ Get all voice conversion jobs for the authenticated user.
   </Tab>
 </Tabs>
 
-### Download Converted Audio
+### Get the Converted Audio
 
-<Tabs>
-  <Tab title="Python">
-    ```python
-    def download_converted_audio(conversion_id, api_key):
-        """Download converted audio from completed job"""
-        
-        # Get conversion details
-        response = requests.get(
-            f"https://api.audiopod.ai/api/v1/voice/convert/{conversion_id}/status",
-            headers={"X-API-Key": api_key}
-        )
-        
-        if response.status_code != 200:
-            return {"error": "Conversion not found"}
-        
-        conversion = response.json()
-        
-        if conversion["status"] != "COMPLETED":
-            return {"error": f"Conversion not completed. Status: {conversion['status']}"}
-        
-        if not conversion.get("output_path"):
-            return {"error": "No output file available"}
-        
-        # Note: The output_path is the S3 key. You would need to use your S3 service
-        # or a separate download endpoint to get the actual file.
-        
-        return {
-            "success": True,
-            "output_path": conversion["output_path"],
-            "original_filename": conversion.get("original_filename"),
-            "target_voice_uuid": conversion.get("conversion_metadata", {}).get("voice_uuid"),
-            "status": "File ready for download"
-        }
-    
-    # Usage
-    result = download_converted_audio(123, "your_api_key")
-    if result.get("success"):
-        print(f"Conversion completed: {result['output_path']}")
-        print(f"Original file: {result['original_filename']}")
-        print(f"Target voice UUID: {result['target_voice_uuid']}")
-    ```
-  </Tab>
-</Tabs>
+There is no API call that returns the converted file or a link to it. Open the finished conversion in your [dashboard](https://www.audiopod.ai/dashboard) and download it there.
 
 ## Voice Profile Management
 
@@ -249,220 +212,48 @@ response = requests.get(
     "https://api.audiopod.ai/api/v1/voice/voice-profiles",
     headers={"X-API-Key": api_key},
     params={
-        "voice_type": "CUSTOM",      # Filter by voice type
-        "include_public": "true",    # Include public voices
+        "include_public": "true",  # include public voices as well as your own
         "limit": 20
     }
 )
+response.raise_for_status()
 
-if response.status_code == 200:
-    voices_data = response.json()
-    print("Available voices for conversion:")
-    for voice in voices_data["voices"]:
-        if voice["is_custom"] or voice.get("is_public"):
-            print(f"- {voice['name']} (UUID: {voice['voice_id']})")
-            print(f"  Category: {voice['category']}")
-            print(f"  Language: {voice['language']}")
-            print(f"  Type: {'Custom' if voice['is_custom'] else 'Public'}")
-            print()
+for voice in response.json():
+    if voice["can_be_conversion_target"]:
+        print(f"- {voice['display_name']} (UUID: {voice['uuid']})")
 ```
 
-## Use Cases & Examples
-
-### Podcast Voice Consistency
+## Start and Wait for a Conversion
 
 ```python
-def convert_podcast_guest_to_host_voice(guest_audio, host_voice_uuid, api_key):
-    """Convert guest audio to match host voice for consistency"""
-    
-    print("Converting guest audio to match host voice...")
-    
-    with open(guest_audio, "rb") as audio_file:
-        response = requests.post(
-            "https://api.audiopod.ai/api/v1/voice/voice-convert",
-            headers={"X-API-Key": api_key},
-            data={"voice_uuid": host_voice_uuid},
-            files={"file": audio_file}
-        )
-    
-    if response.status_code != 200:
-        return {"error": "Failed to start conversion"}
-    
-    job_data = response.json()
-    job_id = job_data["id"]
-    
-    # Wait for completion
-    import time
-    while True:
-        status_response = requests.get(
-            f"https://api.audiopod.ai/api/v1/voice/convert/{job_id}/status",
-            headers={"X-API-Key": api_key}
-        )
-        
-        job_status = status_response.json()
-        print(f"Progress: {job_status['progress']}%")
-        
-        if job_status["status"] == "COMPLETED":
-            break
-        elif job_status["status"] == "FAILED":
-            return {"error": "Conversion failed"}
-        
-        time.sleep(5)
-    
-    # Download result
-    output_url = job_status["output_url"]
-    converted_filename = f"guest_as_host_{job_id}.wav"
-    
-    audio_response = requests.get(output_url)
-    with open(converted_filename, "wb") as f:
-        f.write(audio_response.content)
-    
-    return {
-        "success": True,
-        "job_id": job_id,
-        "output_file": converted_filename,
-        "original_duration": job_status["original_duration"],
-        "processing_time": job_status["processing_stats"]["total_time"]
-    }
+import os
+import time
 
-# Usage
-result = convert_podcast_guest_to_host_voice(
-    "guest_interview.wav", 
-    "host_voice_uuid_here",
-    "your_api_key"
-)
+import requests
 
-if result.get("success"):
-    print(f"Guest voice converted successfully!")
-    print(f"Output: {result['output_file']}")
-    print(f"Processing time: {result['processing_time']:.1f}s")
+BASE = "https://api.audiopod.ai/api/v1/voice"
+HEADERS = {"X-API-Key": os.environ["AUDIOPOD_API_KEY"]}
+
+with open("source_speech.wav", "rb") as audio:
+    response = requests.post(
+        f"{BASE}/voice-convert",
+        headers=HEADERS,
+        data={"voice_uuid": "550e8400-e29b-41d4-a716-446655440000"},
+        files={"file": audio},
+    )
+response.raise_for_status()
+job = response.json()
+
+while job["status"] not in ("COMPLETED", "FAILED", "CANCELLED"):
+    time.sleep(5)
+    job = requests.get(f"{BASE}/convert/{job['id']}/status", headers=HEADERS).json()
+
+if job["status"] != "COMPLETED":
+    raise RuntimeError(job.get("error_message") or job["status"])
+print(f"Conversion {job['id']} is ready to download in your dashboard")
 ```
 
-### Content Localization
-
-```python
-def localize_content_voice(source_audio, target_locale_voices, api_key):
-    """Convert content to different regional voice variations"""
-    
-    localized_versions = {}
-    
-    for locale, voice_uuid in target_locale_voices.items():
-        print(f"Creating {locale} version...")
-        
-        with open(source_audio, "rb") as audio_file:
-            response = requests.post(
-                "https://api.audiopod.ai/api/v1/voice/voice-convert",
-                headers={"X-API-Key": api_key},
-                data={"voice_uuid": voice_uuid},
-                files={"file": audio_file}
-            )
-        
-        if response.status_code == 200:
-            job_data = response.json()
-            localized_versions[locale] = {
-                "job_id": job_data["id"],
-                "status": "processing",
-                "target_voice": job_data["target_voice_name"]
-            }
-    
-    # Monitor all jobs
-    completed_versions = {}
-    
-    while len(completed_versions) < len(localized_versions):
-        for locale, job_info in localized_versions.items():
-            if locale in completed_versions:
-                continue
-            
-            status_response = requests.get(
-                f"https://api.audiopod.ai/api/v1/voice/convert/{job_info['job_id']}/status",
-                headers={"X-API-Key": api_key}
-            )
-            
-            job_status = status_response.json()
-            
-            if job_status["status"] == "COMPLETED":
-                # Download localized version
-                audio_response = requests.get(job_status["output_url"])
-                filename = f"content_{locale}_{job_info['job_id']}.wav"
-                
-                with open(filename, "wb") as f:
-                    f.write(audio_response.content)
-                
-                completed_versions[locale] = {
-                    "filename": filename,
-                    "target_voice": job_status["target_voice_name"],
-                    "duration": job_status["converted_duration"]
-                }
-                
-                print(f"Completed {locale} version: {filename}")
-        
-        time.sleep(5)
-    
-    return completed_versions
-
-# Usage - create multiple regional versions
-locale_voices = {
-    "US": "us_professional_voice_uuid",
-    "UK": "uk_professional_voice_uuid", 
-    "AU": "au_professional_voice_uuid"
-}
-
-versions = localize_content_voice(
-    "original_content.wav",
-    locale_voices,
-    "your_api_key"
-)
-
-print("Localized versions created:")
-for locale, info in versions.items():
-    print(f"  {locale}: {info['filename']} ({info['duration']:.1f}s)")
-```
-
-### Voice Anonymization
-
-```python
-def anonymize_voice_recording(source_audio, api_key):
-    """Convert sensitive audio to an anonymous voice for privacy"""
-    
-    # Use a generic public voice for anonymization
-    anonymous_voice_uuid = "public_generic_voice_uuid"
-    
-    with open(source_audio, "rb") as audio_file:
-        response = requests.post(
-            "https://api.audiopod.ai/api/v1/voice/voice-convert",
-            headers={"X-API-Key": api_key},
-            data={"voice_uuid": anonymous_voice_uuid},
-            files={"file": audio_file}
-        )
-    
-    job_id = response.json()["id"]
-    
-    # Wait for completion
-    while True:
-        status_response = requests.get(
-            f"https://api.audiopod.ai/api/v1/voice/convert/{job_id}/status",
-            headers={"X-API-Key": api_key}
-        )
-        
-        job_status = status_response.json()
-        if job_status["status"] == "COMPLETED":
-            break
-        time.sleep(3)
-    
-    # Download anonymized audio
-    audio_response = requests.get(job_status["output_url"])
-    anonymized_filename = f"anonymized_{job_id}.wav"
-    
-    with open(anonymized_filename, "wb") as f:
-        f.write(audio_response.content)
-    
-    return {
-        "anonymized_file": anonymized_filename,
-        "original_content_preserved": True,
-        "voice_anonymized": True,
-        "duration": job_status["converted_duration"]
-    }
-```
+Use a target voice only with the speaker's consent.
 
 ## Error Handling
 
@@ -516,46 +307,7 @@ preprocessing_tips = [
 
 ### Target Voice Selection
 
-```python
-def choose_optimal_target_voice(source_characteristics, available_voices):
-    """Choose the best target voice for conversion"""
-    
-    recommendations = []
-    
-    for voice in available_voices:
-        score = 0
-        
-        # Language match
-        if voice["language"] == source_characteristics["language"]:
-            score += 30
-        
-        # Gender match (if applicable)
-        if voice["gender"] == source_characteristics.get("gender"):
-            score += 20
-        
-        # Age range compatibility
-        if voice["age_range"] == source_characteristics.get("age_range"):
-            score += 15
-        
-        # Style appropriateness
-        if voice["style"] in source_characteristics.get("preferred_styles", []):
-            score += 25
-        
-        # Quality indicators
-        if voice.get("usage_stats", {}).get("avg_rating", 0) >= 4.5:
-            score += 10
-        
-        recommendations.append({
-            "voice": voice,
-            "compatibility_score": score,
-            "reasons": []
-        })
-    
-    # Sort by compatibility score
-    recommendations.sort(key=lambda x: x["compatibility_score"], reverse=True)
-    
-    return recommendations[:5]  # Top 5 recommendations
-```
+Pick a target voice close to the source in language and pitch range, then test on a short clip before you convert a long recording. See the [voice changer best practices](/guides/voice-changer).
 
 ## Pricing
 

@@ -168,7 +168,9 @@ AUDIOPOD_API_KEY=ap_your_api_key_here
 
 ---
 
-## Step 5: Add Funds to Your Wallet
+## Step 5: Add Funds to Your Wallet (optional)
+
+Your first API key comes with a **$1 starter credit** once your email is verified, so you can skip this step and try the API first. There is no monthly minimum. Top-ups start at $1.
 
 <Tabs>
   <Tab title="CLI">
@@ -263,7 +265,6 @@ Pay only for what you use. No subscriptions required for API access.
 | Transcription | $0.01/min | 1,000 min |
 | Voice Cloning/TTS | $0.05 per 1,000 characters | ~200,000 characters |
 | Voice Conversion | $0.13/min | 77 min |
-| Speech Translation | $0.40/min | 25 min |
 | Music Generation | $0.04/min | 250 min |
 | Speaker Separation | $0.20/min | 50 min |
 | Karaoke Generation | $0.25/min | 40 min |
@@ -280,17 +281,21 @@ Pay only for what you use. No subscriptions required for API access.
   <Tab title="Transcription">
     ```python
     # Convert speech to text
-    result = client.transcription.create(
-        url="https://youtube.com/watch?v=VIDEO_ID"
+    job = client.transcription.transcribe(
+        url="https://example.com/interview.mp3",
+        wait_for_completion=True
     )
-    print(result["transcript"])
+    transcript = client.transcription.get_transcript(job["id"])
+    for seg in transcript["segments"]:
+        print(seg["text"])
     ```
   </Tab>
   <Tab title="Music Generation">
     ```python
     # Generate music from text
     song = client.music.generate(
-        prompt="upbeat electronic dance music"
+        prompt="upbeat electronic dance music",
+        wait_for_completion=True
     )
     print(song["output_url"])
     ```
@@ -298,16 +303,19 @@ Pay only for what you use. No subscriptions required for API access.
   <Tab title="Voice Cloning">
     ```python
     # Clone a voice from audio
-    voice = client.voice.clone(
-        file="./sample.wav",
-        name="My Voice"
+    voice = client.voice.create_voice(
+        name="My Voice",
+        audio_file="./sample.wav",
+        wait_for_ready=True
     )
     
     # Generate speech with cloned voice
-    audio = client.tts.generate(
+    audio = client.voice.generate_speech(
+        voice_id=voice["id"],
         text="Hello world!",
-        voice_id=voice["id"]
+        wait_for_completion=True
     )
+    print(audio["output_url"])
     ```
   </Tab>
   <Tab title="Noise Reduction">

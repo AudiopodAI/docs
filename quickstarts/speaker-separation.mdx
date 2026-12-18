@@ -1,0 +1,202 @@
+---
+title: "Separate speakers into their own audio files"
+sidebarTitle: "Speaker separation"
+description: "Split an interview, podcast or call into one audio file per speaker over HTTP: upload, set the speaker count, choose how crosstalk is handled, poll, and download each track."
+---
+
+**What you get:** one audio file per speaker (`SPEAKER_0`, `SPEAKER_1`, ...), plus a timeline of who spoke when. You can add a speaker-labelled transcript at no extra charge.
+
+**Price:** $0.20 per minute of audio with an API key. A one-hour recording costs **$12.00**. There is no monthly minimum.
+
+**Input:** a local audio or video file, or a public URL.
+
+<Note>
+Only need to know who said what? [Transcription with speaker labels](/quickstarts/transcription) costs $0.01 per minute. Use speaker separation when you need the audio of each person on its own.
+</Note>
+
+## 1. Set your key
+
+```bash
+export AUDIOPOD_API_KEY="ap_..."
+```
+
+Get a key in your [dashboard](https://www.audiopod.ai/dashboard/account/api-keys). Your first key comes with a $1 starter credit once your email is verified, which covers 5 minutes of audio. The Python example needs `pip install requests`. The JavaScript example needs Node 18 or later.
+
+## 2. Upload, wait, download
+
+This script uploads a two-person interview, waits for the result and saves one file per speaker.
+
+<CodeGroup>
+```python Python
+import os
+import time
+from pathlib import Path
+
+import requests
+
+BASE = "https://api.audiopod.ai/api/v1/speaker"
+HEADERS = {"X-API-Key": os.environ["AUDIOPOD_API_KEY"]}
+
+# Start the job. num_speakers and overlap_mode go in the query string.
+with open("interview.mp3", "rb") as audio:
+    res = requests.post(
+        f"{BASE}/extract",
+        headers=HEADERS,
+        params={"num_speakers": 2, "overlap_mode": "separate"},
+        files={"file": audio},
+    )
+res.raise_for_status()
+job = res.json()
+
+# Poll until it finishes
+while job["status"] not in ("COMPLETED", "FAILED", "CANCELLED"):
+    time.sleep(10)
+    res = requests.get(f"{BASE}/jobs/{job['id']}", headers=HEADERS)
+    res.raise_for_status()
+    job = res.json()
+
+if job["status"] != "COMPLETED":
+    raise RuntimeError(job.get("error") or job["status"])
+
+# Save one file per speaker
+for speaker in job["result"]["speakers"]:
+    name = speaker["label"] + Path(speaker["audio_path"]).suffix
+    with requests.get(speaker["download_url"], stream=True) as track:
+        track.raise_for_status()
+        with open(name, "wb") as f:
+            for chunk in track.iter_content(1 << 20):
+                f.write(chunk)
+    print("saved", name)
+```
+
+```javascript JavaScript
+import { readFile, writeFile } from "node:fs/promises";
+import { extname } from "node:path";
+
+const BASE = "https://api.audiopod.ai/api/v1/speaker";
+const headers = { "X-API-Key": process.env.AUDIOPOD_API_KEY };
+
+async function call(url, options = {}) {
+  const res = await fetch(url, { headers, ...options });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+// Start the job. num_speakers and overlap_mode go in the query string.
+const form = new FormData();
+form.append("file", new Blob([await readFile("interview.mp3")]), "interview.mp3");
+let job = await call(`${BASE}/extract?num_speakers=2&overlap_mode=separate`, {
+  method: "POST",
+  body: form,
+});
+
+// Poll until it finishes
+while (!["COMPLETED", "FAILED", "CANCELLED"].includes(job.status)) {
+  await new Promise((resolve) => setTimeout(resolve, 10_000));
+  job = await call(`${BASE}/jobs/${job.id}`);
+}
+if (job.status !== "COMPLETED") throw new Error(job.error ?? job.status);
+
+// Save one file per speaker
+for (const speaker of job.result.speakers) {
+  const name = speaker.label + extname(speaker.audio_path);
+  const track = await fetch(speaker.download_url);
+  if (!track.ok) throw new Error(`Download failed: ${track.status}`);
+  await writeFile(name, Buffer.from(await track.arrayBuffer()));
+  console.log("saved", name);
+}
+```
+
+```bash cURL
+# Start the job
+JOB_ID=$(curl -sf -X POST \
+  "https://api.audiopod.ai/api/v1/speaker/extract?num_speakers=2&overlap_mode=separate" \
+  -H "X-API-Key: $AUDIOPOD_API_KEY" \
+  -F "file=@interview.mp3" | jq -r .id)
+
+# Poll until it finishes
+while :; do
+  JOB=$(curl -sf "https://api.audiopod.ai/api/v1/speaker/jobs/$JOB_ID" \
+    -H "X-API-Key: $AUDIOPOD_API_KEY")
+  STATUS=$(echo "$JOB" | jq -r .status)
+  case "$STATUS" in COMPLETED) break ;; FAILED|CANCELLED) echo "$JOB" | jq -r .error; exit 1 ;; esac
+  sleep 10
+done
+
+# Save one file per speaker
+echo "$JOB" | jq -r '.result.speakers[] | [.label, .audio_path, .download_url] | @tsv' |
+while IFS=$'\t' read -r LABEL FILE URL; do
+  curl -sf -o "$LABEL.${FILE##*.}" "$URL"
+done
+```
+</CodeGroup>
+
+To send a link instead of a file, replace the file field with a form field `url`.
+
+## Set the number of speakers
+
+This is the setting that matters most. All three are query parameters.
+
+| You know | Send |
+|---|---|
+| The exact number | `num_speakers=2` |
+| Only a range | `min_speakers=2&max_speakers=4` |
+| Nothing | Leave them out. The count is detected for you. |
+
+If two people sound alike, set the exact number. Similar voices are the ones most likely to be merged into one track.
+
+## Choose what happens when people talk at once
+
+| `overlap_mode` | Result | Good for |
+|---|---|---|
+| `separate` | Each voice is isolated, so a track holds only its own speaker. | Editing one person at a time |
+| `duplicate` | The overlapping audio stays in every track it belongs to. | Keeping every word in context |
+| `exclusive` | The overlap goes only to the main speaker's track. | Tracks that should never repeat |
+
+If you leave it out, your account setting applies. That is `separate` unless you changed it.
+
+## What comes back
+
+| Field | Meaning |
+|---|---|
+| `id` | The job id. Poll `GET /api/v1/speaker/jobs/{id}` with it. |
+| `status` | `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED` or `CANCELLED`. |
+| `progress`, `eta_seconds` | Progress, and an upper estimate of the time left. Either can be null. |
+| `result.speakers[]` | `label` and `download_url` for each speaker. |
+| `result.files[]` | Every output file, including the `rttm` timeline. |
+
+Download links last 1 hour. Request the job again for fresh ones.
+
+## Cost
+
+| Recording | API wallet |
+|---|---|
+| 5 minutes | $1.00 |
+| 30 minutes | $6.00 |
+| 1 hour | $12.00 |
+
+You pay for the length of the recording, not per speaker. A two-person and a five-person hour cost the same. The charge is reserved at the start and released if the job fails. If the wallet can't cover the whole job, your account credits pay for it: see [API wallet and pricing](/account/api-wallet).
+
+## When to use something else
+
+- **You only need labels or timestamps.** `POST /api/v1/speaker/diarize` returns a timeline with no audio files. Transcription with speaker labels is cheaper still.
+- **Two voices talk over each other the whole time**, like a duet. Use `POST /api/v1/speaker/separate`.
+- **You want vocals out of a song.** Use [stem separation](/quickstarts/stem-separation).
+
+## Tips
+
+- Heavy background noise can be mistaken for another speaker. Run [noise reduction](/quickstarts/noise-reduction) first.
+- Add `include_transcription=true` for a speaker-labelled transcript in the same job.
+- For files over 500 MB, upload with `POST /api/v1/uploads/presign` and send `upload_id` instead of `file`.
+- Sending the same file with the same options while the first job is still running returns that job, with `duplicate_of: true`, and is not charged again.
+- Rather not poll? Register a [webhook](/account/webhooks).
+
+## From an AI agent
+
+Connected to the [AudioPod MCP server](/agents)? Ask: *"Put each speaker in https://example.com/podcast.mp3 on their own track. There are 2 speakers."* The agent calls `separate_speakers` with `num_speakers: 2`, then `check_job_status` until it is done.
+
+Full endpoint reference: [Speaker separation](/api-reference/speaker-separation).
+
+<Card title="Speaker separation best practices" icon="lightbulb" href="/guides/speaker-separation">
+  Choosing diarize, extract or separate, speaker counts, crosstalk handling and transcripts.
+</Card>
