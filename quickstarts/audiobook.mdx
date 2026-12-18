@@ -1,0 +1,139 @@
+---
+title: "Turn a manuscript into an audiobook"
+sidebarTitle: "Audiobook"
+description: "Upload an EPUB, PDF, DOCX or TXT, narrate every chapter and download a ZIP of mastered MP3s with Python, Node or plain HTTP, using an API key."
+---
+
+**What you get:** a ZIP with one mastered MP3 per chapter, a retail sample, and the metadata files.
+
+**Price:** $0.09 per 1,000 characters of narrated text with an API key. A 300,000-character book costs about **$27**. Parsing and export are not charged.
+
+**Input:** an EPUB, PDF, DOCX or TXT manuscript, or pasted text. You must hold the audio rights to it.
+
+<Warning>
+The package is checked against ACX's file specs, but ACX does not accept AI narration. Check your store's rules on AI-narrated titles before you publish.
+</Warning>
+
+## 1. Install and set your key
+
+<CodeGroup>
+```bash Python
+pip install audiopod requests
+export AUDIOPOD_API_KEY="ap_..."
+```
+
+```bash Node
+npm install audiopod
+export AUDIOPOD_API_KEY="ap_..."
+```
+</CodeGroup>
+
+Get a key in your [dashboard](https://www.audiopod.ai/dashboard/account/api-keys). Your first key comes with a $1 starter credit once your email is verified, which narrates about 11,000 characters.
+
+## 2. Upload and split into chapters
+
+<CodeGroup>
+```python Python
+from audiopod import Client
+
+client = Client()  # reads AUDIOPOD_API_KEY
+
+project = client.audiobook.create_project(title="The Lighthouse Keeper", author="A. P. Tester")
+pid = project["id"]
+
+upload = client.audiobook.upload_manuscript(pid, file="book.epub")
+client.audiobook.parse_manuscript(pid, upload["file_key"], "book.epub")
+client.audiobook.wait_for_parse(pid)
+
+print(client.audiobook.cost_estimate(pid))  # check the price before you narrate
+```
+
+```typescript Node
+import AudioPod from "audiopod";
+
+const client = new AudioPod(); // reads AUDIOPOD_API_KEY
+
+const project = await client.audiobook.createProject({
+  title: "The Lighthouse Keeper",
+  author: "A. P. Tester",
+});
+const upload = await client.audiobook.uploadManuscript(project.id, "./book.epub");
+await client.audiobook.parseManuscript(project.id, upload.file_key, "book.epub");
+await client.audiobook.waitForParse(project.id);
+
+console.log(await client.audiobook.costEstimate(project.id)); // check the price before you narrate
+```
+</CodeGroup>
+
+## 3. Confirm your rights
+
+Do this once per book. By calling it you state that you hold the audio rights to the manuscript. Narration and export return `400 RIGHTS_NOT_ATTESTED` until you do. The SDKs have no method for it, so call it over HTTP.
+
+<CodeGroup>
+```python Python
+import os
+import requests
+
+requests.post(
+    f"https://api.audiopod.ai/api/v1/audiobook/projects/{pid}/rights-attestation",
+    headers={"X-API-Key": os.environ["AUDIOPOD_API_KEY"]},
+).raise_for_status()
+```
+
+```typescript Node
+const rights = await fetch(
+  `https://api.audiopod.ai/api/v1/audiobook/projects/${project.id}/rights-attestation`,
+  { method: "POST", headers: { "X-API-Key": process.env.AUDIOPOD_API_KEY! } },
+);
+if (!rights.ok) throw new Error(await rights.text());
+```
+</CodeGroup>
+
+## 4. Narrate, export, download
+
+<CodeGroup>
+```python Python
+# Waits until every chapter is done. Raise the timeout for long books.
+progress = client.audiobook.narrate(pid, voice_id=387, timeout=4 * 3600)
+if progress["failed_chapters"]:
+    raise RuntimeError(f"{progress['failed_chapters']} chapters failed")
+
+export = client.audiobook.export(pid, timeout=1800)
+package = client.audiobook.download(pid, export["job_id"])
+print(package["download_url"])  # ZIP
+```
+
+```typescript Node
+// Waits until every chapter is done. Raise the timeout for long books.
+const progress = await client.audiobook.narrate(
+  project.id,
+  { voiceId: 387 },
+  { timeoutMs: 4 * 3_600_000 },
+);
+if (progress.failed_chapters) throw new Error(`${progress.failed_chapters} chapters failed`);
+
+const started = await client.audiobook.exportAndWait(project.id, { timeoutMs: 1_800_000 });
+const book = await client.audiobook.download(project.id, started.job_id);
+console.log(book.download_url); // ZIP
+```
+</CodeGroup>
+
+List narrator voices with `client.audiobook.list_voices()` in Python or `client.audiobook.listVoices()` in Node. Your own [cloned voice](/quickstarts/voice-cloning) works too.
+
+<Warning>
+In SDK 2.13.0, `client.audiobook.produce()` and the `audiopod audiobook` command skip step 3, so narration is refused. Use the steps above.
+</Warning>
+
+## Know before you ship
+
+- A chapter that comes out under 30 seconds is left out of the package. `compliance_check.warnings` on the export response names it.
+- With an API key, passages our narration check can't confirm are kept and flagged, so a book never waits for a person. To review them first, set `narration_review_policy` to `manual`: see [narration review](/api-reference/audiobook#narration-review).
+- If your process stops while narrating, the job keeps running. Call `wait_for_narration` (Python) or `waitForNarration` (Node) with the project id to pick it up again.
+- For long books, use a [webhook](/account/webhooks) instead of holding a connection open.
+- Guided production is not available with an API key. Use Audiobook Studio in the [dashboard](https://www.audiopod.ai/dashboard) for that.
+
+Every step over plain HTTP: [audiobook quick start in cURL](/api-reference/audiobook#quick-start-curl). Full endpoint reference: [Audiobook](/api-reference/audiobook).
+
+<Card title="Audiobook narration best practices" icon="lightbulb" href="/guides/audiobook-narration">
+  Preparing the manuscript, choosing a narrator, directing the read and fixing passages.
+</Card>

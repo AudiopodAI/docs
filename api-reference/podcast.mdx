@@ -48,8 +48,8 @@ is rebuilt; see [RSS feed](#rss-feed-limited) below.
       "language": "en",
       "target_duration_minutes": 15,
       "speakers": [
-        { "name": "Host", "voice": "aura" },
-        { "name": "Guest", "voice": "sage" }
+        { "name": "Maya", "role": "Host" },
+        { "name": "Dan", "role": "Expert" }
       ]
     }
     ```
@@ -67,8 +67,8 @@ is rebuilt; see [RSS feed](#rss-feed-limited) below.
             "language": "en",
             "target_duration_minutes": 15,
             "speakers": [
-                {"name": "Host", "voice": "aura"},
-                {"name": "Guest", "voice": "sage"},
+                {"name": "Maya", "role": "Host"},
+                {"name": "Dan", "role": "Expert"},
             ],
         },
     ).json()
@@ -85,7 +85,7 @@ is rebuilt; see [RSS feed](#rss-feed-limited) below.
 - `key_points` (optional): List of points to cover
 - `language` (optional): Primary language code (default `en`)
 - `target_duration_minutes` (optional): Target length, 5–60
-- `speakers` (required): 1–4 initial speakers
+- `speakers` (required): 1–4 initial speakers. Each needs a different `name` and a `role` (`Host`, `Expert`, `Guest` or `Narrator`). Set `voice_ref_id` to a voice `id` from [`GET /api/v1/voice/voice-profiles`](/api-reference/voice-management) to choose the voice; leave it out and one is picked for you
 
 ## Manage Projects
 
@@ -107,7 +107,7 @@ Content-Type: application/json
 
 {
   "name": "Co-Host",
-  "voice": "willow"
+  "voice_ref_id": 123
 }
 ```
 

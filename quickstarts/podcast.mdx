@@ -1,0 +1,155 @@
+---
+title: "Generate a podcast episode"
+sidebarTitle: "Podcast"
+description: "Turn a topic, text or web page into a multi-speaker podcast episode with Python or Node: outline, script, audio, then an MP3 and WAV to download."
+---
+
+**What you get:** a finished episode with 1 to 4 AI speakers, as an MP3 and a WAV, plus a script you can edit before any audio is made.
+
+**Price:** podcasts are paid from your **account credits**, even when you call them with an API key. The API wallet does not cover them. An episode costs 50 credits for the outline, 110 per outline segment for the script, and 0.5 per character of script for the audio. Five segments and a 10,000-character script come to 5,600 credits.
+
+**Input:** a topic. You can also add text, a web page or a document as source material.
+
+## 1. Install and set your key
+
+<CodeGroup>
+```bash Python
+pip install audiopod
+export AUDIOPOD_API_KEY="ap_..."
+```
+
+```bash Node
+npm install audiopod
+export AUDIOPOD_API_KEY="ap_..."
+```
+</CodeGroup>
+
+Get a key in your [dashboard](https://www.audiopod.ai/dashboard/account/api-keys). See [pricing](https://audiopod.ai/pricing) for credits.
+
+## 2. Make an episode
+
+Each step runs in the background, so wait for its status before you start the next one.
+
+<CodeGroup>
+```python Python
+import time
+
+from audiopod import Client
+
+client = Client()  # reads AUDIOPOD_API_KEY
+
+
+def wait_for(project_id, status, timeout=1800):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        project = client.podcast.get_project(project_id)
+        if project["status"] == status:
+            return project
+        if project["status"] == "failed":
+            raise RuntimeError(project.get("error_message") or "Podcast step failed")
+        time.sleep(5)
+    raise TimeoutError(f"Not {status} after {timeout} seconds")
+
+
+project = client.podcast.create_project(
+    title="Pricing for small bakeries",
+    topic="How small bakeries can price for profit, for first-time owners",
+    speakers=[
+        {"name": "Maya", "role": "Host"},
+        {"name": "Dan", "role": "Expert"},
+    ],
+    target_duration_minutes=5,
+)
+pid = project["id"]
+
+client.podcast.generate_outline(pid, target_duration_minutes=5)
+wait_for(pid, "outline_ready")
+
+client.podcast.generate_transcript(pid)
+script = wait_for(pid, "transcript_ready")
+for line in script["dialogues"]:
+    print(f"{line['speaker']}: {line['text']}")
+
+print(client.podcast.estimate_audio(pid))  # free: check the cost before you render
+
+client.podcast.generate_audio(pid)
+episode = wait_for(pid, "completed")
+print(episode["combined_audio_mp3_url"])
+```
+
+```typescript Node
+import AudioPod from "audiopod";
+
+const client = new AudioPod(); // reads AUDIOPOD_API_KEY
+
+async function waitFor(projectId: string, status: string, timeoutMs = 1_800_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const project = await client.podcast.getProject(projectId);
+    if (project.status === status) return project;
+    if (project.status === "failed") throw new Error(project.error_message ?? "Podcast step failed");
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+  }
+  throw new Error(`Not ${status} in time`);
+}
+
+const { id } = await client.podcast.createProject({
+  title: "Pricing for small bakeries",
+  topic: "How small bakeries can price for profit, for first-time owners",
+  speakers: [
+    { name: "Maya", role: "Host" },
+    { name: "Dan", role: "Expert" },
+  ],
+  targetDurationMinutes: 5,
+});
+
+await client.podcast.generateOutline(id, { targetDurationMinutes: 5 });
+await waitFor(id, "outline_ready");
+
+await client.podcast.generateTranscript(id);
+const script = await waitFor(id, "transcript_ready");
+for (const line of script.dialogues) console.log(`${line.speaker}: ${line.text}`);
+
+console.log(await client.podcast.estimateAudio(id)); // free: check the cost before you render
+
+await client.podcast.generateAudio(id);
+const episode = await waitFor(id, "completed");
+console.log(episode.combined_audio_mp3_url);
+```
+</CodeGroup>
+
+`combined_audio_mp3_url` is the MP3. `combined_audio_url` is the WAV.
+
+## Base it on your own material
+
+Add a source before you generate the outline. It can be text, a web page or a document. Pasted text is ready at once, so if that is all you add, skip the wait.
+
+<CodeGroup>
+```python Python
+client.podcast.add_source(pid, source_type="text", text="Your notes here...")
+client.podcast.add_source(pid, source_type="url", url="https://example.com/article")
+wait_for(pid, "sources_ready")
+```
+
+```typescript Node
+await client.podcast.addSource(id, { sourceType: "text", text: "Your notes here..." });
+await client.podcast.addSource(id, { sourceType: "url", url: "https://example.com/article" });
+await waitFor(id, "sources_ready");
+```
+</CodeGroup>
+
+## Know before you ship
+
+- **Read the script before you render.** It is written by AI and can get facts wrong. Replace it with `update_transcript` (Python) or `updateTranscript` (Node).
+- Target length is 5 to 60 minutes. It guides the script. It is not a promise.
+- Every speaker needs a different name and a `role`: `Host`, `Expert`, `Guest` or `Narrator`.
+- To pick a voice, set `voice_ref_id` (Python) or `voiceRefId` (Node) to a voice id. Leave it out and one is chosen for you.
+- One paid step runs at a time per project. A second request gets `409` with a `Retry-After` header.
+- A failed step is refunded.
+- You get an audio file, not a published show. Upload it to your podcast host.
+
+Full endpoint reference: [Podcast](/api-reference/podcast).
+
+<Card title="Podcast best practices" icon="lightbulb" href="/guides/podcast">
+  Sources, topic and briefing, distinct speakers, reviewing the script and fixing single lines.
+</Card>

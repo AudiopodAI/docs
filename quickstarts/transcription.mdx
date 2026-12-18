@@ -60,7 +60,7 @@ console.log(srt);
 ```
 </CodeGroup>
 
-For a local file in Node, use `client.transcription.upload({ file: "./interview.mp3", speakerDiarization: true })`, then `client.transcription.waitForCompletion(job.id)`.
+For a local file in Node, use `const started = await client.transcription.upload({ file: "./interview.mp3", speakerDiarization: true })`, then `await client.transcription.waitForCompletion(started.job_id ?? started.id)`.
 
 ## What comes back
 
@@ -76,6 +76,7 @@ For a local file in Node, use `client.transcription.upload({ file: "./interview.
 - Set `language="en"` (Python) or `language: "en"` (Node) when you know it; detection is automatic otherwise.
 - In Node, `minSpeakers` and `maxSpeakers` bound the speaker count when you know roughly how many people talk.
 - Want to be told when a long recording finishes instead of waiting? Register a [webhook](/account/webhooks).
+- Want an audio file per speaker, not just labels? Use [speaker separation](/quickstarts/speaker-separation).
 - Live audio from a microphone or call: see [live transcription](/api-reference/live-transcription).
 
 ## From an AI agent

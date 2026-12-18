@@ -77,113 +77,60 @@ Generate speech from text using any voice (standard or custom) by voice UUID, ID
 <Tabs>
   <Tab title="Python">
     ```python
-    from audiopod import Client
     import requests
-    import time
+    from audiopod import Client
 
-    # Initialize client
-    client = Client()
+    client = Client()  # reads AUDIOPOD_API_KEY
 
-    # Generate speech using voice UUID
-    job = client.voice.generate_speech(
-        voice_id="550e8400-e29b-41d4-a716-446655440000",  # Voice UUID
+    # Start the job and wait until the audio is ready
+    result = client.voice.generate_speech(
+        voice_id="550e8400-e29b-41d4-a716-446655440000",  # voice UUID, ID or name
         text="Hello! This is AudioPod AI generating natural speech.",
         audio_format="mp3",
-        language="en",
-        speed=1.0
+        language="en",  # pass None to detect it from the text
+        speed=1.0,
+        wait_for_completion=True,
     )
 
-    print(f"Generation job created: {job.id}")
-    print(f"Status: {job.status}")
+    with open("generated_speech.mp3", "wb") as f:
+        f.write(requests.get(result["output_url"]).content)
+    ```
 
-    # Check job status until completion
+    To poll yourself, leave out `wait_for_completion`. The response then holds `job_id`:
+
+    ```python
+    import time
+
+    job = client.voice.generate_speech(voice_id="aura", text="Hello from a standard voice.")
+
     while True:
-        status = client.voice.get_job_status(job.id)
-        print(f"Job status: {status.status}")
-        
-        if status.status == 'completed':
-            # Get output URL from job result
-            if status.result and 'output_url' in status.result:
-                audio_url = status.result['output_url']
-                print(f"Audio ready: {audio_url}")
-                
-                # Download the audio file
-                audio_response = requests.get(audio_url)
-                with open("generated_speech.mp3", "wb") as f:
-                    f.write(audio_response.content)
-                print("Audio saved as generated_speech.mp3")
+        status = client.voice.get_job_status(job["job_id"])
+        if status["status"].lower() == "completed":
+            print(status["output_url"])
             break
-        elif status.status == 'failed':
-            print(f"Job failed: {status.error_message}")
-            break
-            
-        time.sleep(2)  # Wait 2 seconds before checking again
-    
-    # Alternative: Generate using voice name (for standard voices)
-    job = client.voice.generate_speech(
-        voice_id="aura",  # Voice name
-        text="Hello! This uses a standard voice by name.",
-        audio_format="mp3",
-        speed=1.0
-    )
+        if status["status"].lower() == "failed":
+            raise RuntimeError(status.get("error_message"))
+        time.sleep(2)
     ```
   </Tab>
   <Tab title="Node.js">
-    ```javascript
-    const { AudioPodClient } = require('audiopod-js');
-    const fs = require('fs');
+    ```typescript
+    import AudioPod from 'audiopod';
+    import { writeFile } from 'node:fs/promises';
 
-    // Initialize client
-    const client = new AudioPodClient();
+    const client = new AudioPod(); // reads AUDIOPOD_API_KEY
 
-    async function generateSpeech() {
-      try {
-        // Generate speech using voice UUID
-        const job = await client.voice.generateSpeech(
-          '550e8400-e29b-41d4-a716-446655440000',  // Voice ID/UUID
-          'Hello! This is AudioPod AI generating natural speech.',  // Text
-          {
-            language: 'en',
-            audioFormat: 'mp3',
-            generationParams: {
-              speed: 1.0
-            }
-          }
-        );
+    // Starts the job and waits until the audio is ready
+    const result = await client.voice.generate({
+      voiceId: '550e8400-e29b-41d4-a716-446655440000', // voice UUID, ID or name
+      text: 'Hello! This is AudioPod AI generating natural speech.',
+      audioFormat: 'mp3',
+      language: 'en', // detected from the text if omitted
+      speed: 1.0,
+    });
 
-        console.log(`Generation job created: ${job.id}`);
-        console.log(`Status: ${job.status}`);
-
-        // Check job status until completion
-        while (true) {
-          const status = await client.voice.getJobStatus(job.id);
-          console.log(`Job status: ${status.status}`);
-          
-          if (status.status === 'completed') {
-            const audioUrl = status.output_url;
-            console.log(`Audio ready: ${audioUrl}`);
-            
-            // Download the audio file
-            const fetch = require('node-fetch');
-            const audioResponse = await fetch(audioUrl);
-            const buffer = await audioResponse.buffer();
-            fs.writeFileSync('generated_speech.mp3', buffer);
-            console.log('Audio saved as generated_speech.mp3');
-            break;
-          } else if (status.status === 'failed') {
-            console.log(`Job failed: ${status.error_message}`);
-            break;
-          }
-          
-          await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds
-        }
-
-      } catch (error) {
-        console.error('Error:', error.message);
-      }
-    }
-
-    generateSpeech();
+    const audio = await fetch(result.output_url!);
+    await writeFile('generated_speech.mp3', Buffer.from(await audio.arrayBuffer()));
     ```
   </Tab>
   <Tab title="Raw HTTP">
@@ -511,87 +458,32 @@ Each entry pairs a token with its `start`/`end` time in seconds:
 
     client = Client()
 
-    # Using standard pre-built voice by name
-    job1 = client.voice.generate_speech(
-        voice_identifier="aura",  # Standard voice name
-        input_text="Hello! This uses a standard pre-built voice.",
-        audio_format="mp3",
-        speed=1.0
-    )
-    print(f"Standard voice job: {job1.job_id}")
-
-    # Using custom voice clone (by integer ID)
-    job2 = client.voice.generate_speech(
-        voice_identifier=123,  # Your custom voice ID
-        input_text="Hello! This uses my custom cloned voice.",
-        audio_format="mp3",
-        speed=1.0
-    )
-    print(f"Custom voice job: {job2.job_id}")
-
-    # Using voice via UUID (works for both standard and custom voices)
-    job3 = client.voice.generate_speech(
-        voice_identifier="550e8400-e29b-41d4-a716-446655440000",  # Voice UUID
-        input_text="Hello! This uses voice identification via UUID.",
-        audio_format="mp3",
-        speed=1.0
-    )
-    print(f"UUID voice job: {job3.job_id}")
+    # A standard voice by name, your own clone by ID, or any voice by UUID
+    for voice_id in ("aura", 123, "550e8400-e29b-41d4-a716-446655440000"):
+        job = client.voice.generate_speech(voice_id=voice_id, text="Hello from AudioPod.")
+        print(f"{voice_id}: job {job['job_id']}")
 
     # List available voices
-    voices = client.voice.list_voices(include_public=True)
-    print("Available voices:")
-    for voice in voices:
-        print(f"- {voice.name} (UUID: {voice.uuid}): {voice.description}")
+    for voice in client.voice.list_voices(include_public=True):
+        print(f"- {voice['display_name']} (UUID: {voice['uuid']}): {voice['description']}")
     ```
   </Tab>
   <Tab title="Node.js">
-    ```javascript
-    const { AudioPodClient } = require('audiopod-js');
-    const client = new AudioPodClient();
+    ```typescript
+    import AudioPod from 'audiopod';
 
-    async function demonstrateVoiceIdentification() {
-      try {
-        // Using standard pre-built voice by name
-        const job1 = await client.voice.generateSpeech({
-          voiceIdentifier: 'aura',  // Standard voice name
-          inputText: 'Hello! This uses a standard pre-built voice.',
-          audioFormat: 'mp3',
-          speed: 1.0
-        });
-        console.log(`Standard voice job: ${job1.jobId}`);
+    const client = new AudioPod();
 
-        // Using custom voice clone (by integer ID)
-        const job2 = await client.voice.generateSpeech({
-          voiceIdentifier: 123,  // Your custom voice ID
-          inputText: 'Hello! This uses my custom cloned voice.',
-          audioFormat: 'mp3',
-          speed: 1.0
-        });
-        console.log(`Custom voice job: ${job2.jobId}`);
-
-        // Using voice via UUID (works for both standard and custom voices)
-        const job3 = await client.voice.generateSpeech({
-          voiceIdentifier: '550e8400-e29b-41d4-a716-446655440000',  // Voice UUID
-          inputText: 'Hello! This uses voice identification via UUID.',
-          audioFormat: 'mp3',
-          speed: 1.0
-        });
-        console.log(`UUID voice job: ${job3.jobId}`);
-
-        // List available voices
-        const voices = await client.voice.listVoices({ includePublic: true });
-        console.log('Available voices:');
-        voices.forEach(voice => {
-          console.log(`- ${voice.name} (UUID: ${voice.uuid}): ${voice.description}`);
-        });
-
-      } catch (error) {
-        console.error('Error:', error.message);
-      }
+    // A standard voice by name, your own clone by ID, or any voice by UUID
+    for (const voiceId of ['aura', 123, '550e8400-e29b-41d4-a716-446655440000']) {
+      const result = await client.voice.generate({ voiceId, text: 'Hello from AudioPod.' });
+      console.log(`${voiceId}: ${result.output_url}`);
     }
 
-    demonstrateVoiceIdentification();
+    // List available voices
+    for (const voice of await client.voice.list()) {
+      console.log(`- ${voice.id} (UUID: ${voice.uuid}): ${voice.description}`);
+    }
     ```
   </Tab>
   <Tab title="Raw HTTP">
@@ -644,7 +536,7 @@ Each entry pairs a token with its `start`/`end` time in seconds:
     voices = voices_response.json()
     print("Available voices:")
     for voice in voices:
-        print(f"- {voice['name']} (UUID: {voice['uuid']}): {voice['description']}")
+        print(f"- {voice['display_name']} (UUID: {voice['uuid']}): {voice['description']}")
     ```
   </Tab>
 </Tabs>
@@ -679,8 +571,8 @@ Use the voice profiles endpoint to discover all available voices:
 voices = client.voice.list_voices(include_public=True)
 
 # Filter by voice type
-standard_voices = [v for v in voices if v.voice_type == "standard"]
-custom_voices = [v for v in voices if v.voice_type == "custom"]
+standard_voices = [v for v in voices if v["voice_type"] == "STANDARD"]
+custom_voices = [v for v in voices if v["voice_type"] == "CUSTOM"]
 
 print(f"Found {len(standard_voices)} standard voices")
 print(f"Found {len(custom_voices)} custom voices")
@@ -754,8 +646,8 @@ elif status['status'] == 'failed':
 ```python
 # Generate with custom settings
 job = client.voice.generate_speech(
-    voice_identifier="aura",
-    input_text="Customized voice output with speed control",
+    voice_id="aura",
+    text="Customized voice output with speed control",
     audio_format="wav",     # High quality WAV format
     speed=1.1,             # 10% faster than normal
     language="en"          # English language
@@ -769,15 +661,15 @@ AudioPod AI automatically detects the language of your input text, but you can s
 ```python
 # Automatic language detection
 job1 = client.voice.generate_speech(
-    voice_identifier="aura",
-    input_text="Hello, how are you today?"
-    # Language will be auto-detected as English
+    voice_id="aura",
+    text="Hello, how are you today?",
+    language=None  # None detects the language. Left out, it defaults to "en".
 )
 
 # Explicit language specification
 job2 = client.voice.generate_speech(
-    voice_identifier="aura", 
-    input_text="Bonjour, comment allez-vous?",
+    voice_id="aura",
+    text="Bonjour, comment allez-vous?",
     language="fr"  # Specify French
 )
 ```
@@ -814,48 +706,38 @@ AudioPod AI supports 100+ languages with automatic detection and consistent qual
 ### Multi-Language Example
 
 ```python
+import requests
+
 # Generate speech in multiple languages using the same voice
-languages = [
-    {"text": "Hello, welcome to AudioPod AI", "lang": "en-US"},
-    {"text": "Hola, bienvenido a AudioPod AI", "lang": "es"},
-    {"text": "Bonjour, bienvenue chez AudioPod AI", "lang": "fr"},
-    {"text": "Hallo, willkommen bei AudioPod AI", "lang": "de"}
-]
+lines = {
+    "en": "Hello, welcome to AudioPod AI",
+    "es": "Hola, bienvenido a AudioPod AI",
+    "fr": "Bonjour, bienvenue chez AudioPod AI",
+    "de": "Hallo, willkommen bei AudioPod AI",
+}
 
-voice_uuid = "550e8400-e29b-41d4-a716-446655440000"  # Your multi-language voice
-
-for item in languages:
-    job = client.voice.generate_speech(
-        voice_identifier=voice_uuid,
-        input_text=item["text"],
-        language=item["lang"],
-        audio_format="mp3"
+for lang, text in lines.items():
+    result = client.voice.generate_speech(
+        voice_id="550e8400-e29b-41d4-a716-446655440000",
+        text=text,
+        language=lang,
+        wait_for_completion=True,
     )
-    
-    # Wait for completion and download
-    while True:
-        status = client.voice.get_job_status(job.job_id)
-        if status['status'] == 'completed':
-            # Download audio
-            audio_response = requests.get(status['output_url'])
-            filename = f"welcome_{item['lang']}.mp3"
-            with open(filename, "wb") as f:
-                f.write(audio_response.content)
-            print(f"Generated {filename}")
-            break
-        elif status['status'] == 'failed':
-            print(f"Failed to generate {item['lang']}: {status.get('error_message')}")
-            break
-        time.sleep(2)
+    with open(f"welcome_{lang}.mp3", "wb") as f:
+        f.write(requests.get(result["output_url"]).content)
 ```
 
 ### Get Supported Languages for a Voice
 
 ```python
-# Get supported languages for a specific voice
-supported_languages = client.voice.get_supported_languages(voice_identifier="aura")
-print(f"Voice supports {len(supported_languages)} languages:")
-for code, name in supported_languages.items():
+import os
+import requests
+
+languages = requests.get(
+    "https://api.audiopod.ai/api/v1/voice/voice-profiles/aura/supported-languages",
+    headers={"X-API-Key": os.environ["AUDIOPOD_API_KEY"]},
+).json()
+for code, name in languages.items():
     print(f"- {code}: {name}")
 ```
 
@@ -863,235 +745,75 @@ for code, name in supported_languages.items():
 
 ### Audiobook Narration
 
+Narrating a whole book? Use the [audiobook quickstart](/quickstarts/audiobook). It splits the manuscript into chapters, narrates them and exports a package, so you don't have to stitch segments yourself.
+
+For a single long passage, split the text at sentence ends and keep each request under 20,000 characters:
+
 <Tabs>
   <Tab title="Python">
     ```python
-    from audiopod import Client
     import re
+    from audiopod import Client
 
     client = Client()
 
-    def split_text_by_sentences(text, max_length=2000):
-        """Split text into chunks by sentences, respecting max length"""
-        sentences = re.split(r'[.!?]+', text)
-        chunks = []
-        current_chunk = ""
-        
-        for sentence in sentences:
-            if len(current_chunk + sentence) > max_length:
-                if current_chunk:
-                    chunks.append(current_chunk.strip())
-                current_chunk = sentence
+    def split_text(text, max_length=2000):
+        chunks, current = [], ""
+        for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+            if current and len(current) + len(sentence) + 1 > max_length:
+                chunks.append(current)
+                current = sentence
             else:
-                current_chunk += sentence + ". "
-        
-        if current_chunk:
-            chunks.append(current_chunk.strip())
-        
-        return chunks
+                current = f"{current} {sentence}".strip()
+        return chunks + [current] if current else chunks
 
-    def create_audiobook_chapter(chapter_text, narrator_voice="sage"):
-        """Create audiobook chapter with professional narration"""
-        # Split long text into manageable chunks
-        chunks = split_text_by_sentences(chapter_text, max_length=2000)
-        audio_urls = []
+    with open("chapter.txt", encoding="utf-8") as f:
+        chunks = split_text(f.read())
 
-        for i, chunk in enumerate(chunks):
-            print(f"Processing chunk {i+1}/{len(chunks)}: {chunk[:50]}...")
-
-            result = client.voice.generate_speech(
-                voice_id=narrator_voice,
-                text=chunk,
-                audio_format="wav",  # High quality for audiobooks
-                speed=0.95,  # Slightly slower for audiobooks
-                wait_for_completion=True
-            )
-
-            audio_urls.append(result.output_url)
-            print(f"Generated audio for chunk {i+1}")
-
-        return audio_urls
-
-    # Example usage
-    chapter_text = """
-    Chapter 1: The Beginning
-    
-    It was the best of times, it was the worst of times. The era was filled with
-    contradictions that would shape the destiny of nations. In this tumultuous
-    period, heroes would rise and fall, love would conquer fear, and the very
-    fabric of society would be tested by forces beyond imagination.
-    
-    As dawn broke over the ancient city, our protagonist began a journey that
-    would change everything they thought they knew about the world.
-    """
-
-    audio_urls = create_audiobook_chapter(chapter_text, "sage")
-    print(f"Audiobook chapter complete! Generated {len(audio_urls)} audio segments.")
+    audio_urls = []
+    for chunk in chunks:
+        result = client.voice.generate_speech(
+            voice_id="sage",
+            text=chunk,
+            audio_format="wav",
+            speed=0.95,
+            wait_for_completion=True,
+        )
+        audio_urls.append(result["output_url"])
     ```
   </Tab>
   <Tab title="Node.js">
-    ```javascript
-    const { AudioPodClient } = require('audiopod-js');
-    const client = new AudioPodClient();
+    ```typescript
+    import AudioPod from 'audiopod';
+    import { readFile } from 'node:fs/promises';
 
-    function splitTextBySentences(text, maxLength = 2000) {
-      const sentences = text.split(/[.!?]+/);
-      const chunks = [];
-      let currentChunk = '';
-      
-      for (const sentence of sentences) {
-        if ((currentChunk + sentence).length > maxLength) {
-          if (currentChunk) {
-            chunks.push(currentChunk.trim());
-          }
-          currentChunk = sentence;
+    const client = new AudioPod();
+
+    function splitText(text: string, maxLength = 2000): string[] {
+      const chunks: string[] = [];
+      let current = '';
+      for (const sentence of text.trim().split(/(?<=[.!?])\s+/)) {
+        if (current && current.length + sentence.length + 1 > maxLength) {
+          chunks.push(current);
+          current = sentence;
         } else {
-          currentChunk += sentence + '. ';
+          current = `${current} ${sentence}`.trim();
         }
       }
-      
-      if (currentChunk) {
-        chunks.push(currentChunk.trim());
-      }
-      
+      if (current) chunks.push(current);
       return chunks;
     }
 
-    async function createAudiobookChapter(chapterText, narratorVoice = 'sage') {
-      try {
-        // Split long text into manageable chunks
-        const chunks = splitTextBySentences(chapterText, 2000);
-        const audioUrls = [];
-
-        for (let i = 0; i < chunks.length; i++) {
-          const chunk = chunks[i];
-          console.log(`Processing chunk ${i+1}/${chunks.length}: ${chunk.substring(0, 50)}...`);
-
-          const result = await client.voice.generateSpeech({
-            voiceId: narratorVoice,
-            text: chunk,
-            audioFormat: 'wav',  // High quality for audiobooks
-            speed: 0.95,  // Slightly slower for audiobooks
-            waitForCompletion: true
-          });
-
-          audioUrls.push(result.outputUrl);
-          console.log(`Generated audio for chunk ${i+1}`);
-        }
-
-        return audioUrls;
-
-      } catch (error) {
-        console.error('Error creating audiobook:', error.message);
-        throw error;
-      }
-    }
-
-    // Example usage
-    const chapterText = `
-    Chapter 1: The Beginning
-    
-    It was the best of times, it was the worst of times. The era was filled with
-    contradictions that would shape the destiny of nations. In this tumultuous
-    period, heroes would rise and fall, love would conquer fear, and the very
-    fabric of society would be tested by forces beyond imagination.
-    
-    As dawn broke over the ancient city, our protagonist began a journey that
-    would change everything they thought they knew about the world.
-    `;
-
-    createAudiobookChapter(chapterText, 'sage')
-      .then(audioUrls => {
-        console.log(`Audiobook chapter complete! Generated ${audioUrls.length} audio segments.`);
-        audioUrls.forEach((url, index) => {
-          console.log(`Segment ${index + 1}: ${url}`);
-        });
-      })
-      .catch(error => {
-        console.error('Failed to create audiobook:', error);
+    const audioUrls: string[] = [];
+    for (const text of splitText(await readFile('chapter.txt', 'utf8'))) {
+      const result = await client.voice.generate({
+        voiceId: 'sage',
+        text,
+        audioFormat: 'wav',
+        speed: 0.95,
       });
-    ```
-  </Tab>
-  <Tab title="Batch Processing">
-    ```python
-    from audiopod import Client
-    import asyncio
-    import aiohttp
-    import json
-
-    client = Client()
-
-    async def create_audiobook_chapter_parallel(chapter_text, narrator_voice="sage"):
-        """Create audiobook with parallel processing for faster generation"""
-        chunks = split_text_by_sentences(chapter_text, max_length=2000)
-        
-        # Create all jobs first (parallel creation)
-        jobs = []
-        for chunk in chunks:
-            job = client.voice.generate_speech(
-                voice_id=narrator_voice,
-                text=chunk,
-                audio_format="wav",
-                speed=0.95,
-                wait_for_completion=False  # Don't wait, create jobs in parallel
-            )
-            jobs.append(job)
-        
-        print(f"Created {len(jobs)} generation jobs")
-        
-        # Wait for all jobs to complete
-        audio_urls = []
-        for i, job in enumerate(jobs):
-            print(f"Waiting for job {i+1}/{len(jobs)}")
-            
-            # Poll job status
-            while True:
-                status = client.voice.get_job_status(job.id)
-                if status.status == 'completed':
-                    audio_urls.append(status.output_url)
-                    break
-                elif status.status == 'failed':
-                    print(f"Job {job.id} failed: {status.error_message}")
-                    break
-                
-                await asyncio.sleep(2)
-        
-        return audio_urls
-
-    # Example with error handling and progress tracking
-    def create_audiobook_with_progress(chapter_text, narrator_voice="sage"):
-        """Create audiobook with detailed progress tracking"""
-        chunks = split_text_by_sentences(chapter_text, max_length=2000)
-        total_chunks = len(chunks)
-        completed_chunks = 0
-        audio_urls = []
-        
-        print(f"Starting audiobook generation: {total_chunks} chunks")
-        
-        for i, chunk in enumerate(chunks):
-            try:
-                print(f"[{i+1}/{total_chunks}] Processing: {chunk[:50]}...")
-                
-                result = client.voice.generate_speech(
-                    voice_id=narrator_voice,
-                    text=chunk,
-                    audio_format="wav",
-                    speed=0.95,
-                    wait_for_completion=True
-                )
-                
-                audio_urls.append(result.output_url)
-                completed_chunks += 1
-                
-                progress = (completed_chunks / total_chunks) * 100
-                print(f"[{i+1}/{total_chunks}] ✅ Complete ({progress:.1f}%)")
-                
-            except Exception as e:
-                print(f"[{i+1}/{total_chunks}] ❌ Failed: {e}")
-                # You could implement retry logic here
-                
-        print(f"Audiobook generation complete! {completed_chunks}/{total_chunks} chunks successful")
-        return audio_urls
+      audioUrls.push(result.output_url!);
+    }
     ```
   </Tab>
 </Tabs>
@@ -1119,7 +841,7 @@ response = requests.post(
         "generation_params": '{"delivery_mode":"creative"}',
     },
 )
-job_id = response.json()["job_id"]  # poll to COMPLETED, then download audio_url
+job_id = response.json()["job_id"]  # poll until completed, then download output_url
 ```
 
 ### E-Learning Content
@@ -1160,7 +882,7 @@ for prompt_name, text in ivr_prompts.items():
         headers={"Authorization": f"Bearer {API_KEY}"},
         data={"input_text": text, "audio_format": "wav"},
     )
-    # Poll response.json()["job_id"] to COMPLETED, then download its audio_url.
+    # Poll response.json()["job_id"] until completed, then download its output_url.
 ```
 
 ## Best Practices
@@ -1184,24 +906,14 @@ for prompt_name, text in ivr_prompts.items():
 ### Cost Optimization
 
 ```python
-# Efficient: Single request for multiple sentences
-long_text = "First sentence. Second sentence. Third sentence."
+# One request, one job
 job = client.voice.generate_speech(
-    voice_identifier="aura",
-    input_text=long_text,
-    audio_format="mp3"
+    voice_id="aura",
+    text="First sentence. Second sentence. Third sentence.",
 )
-
-# Inefficient: Multiple requests for short texts
-# This creates multiple jobs and uses more credits due to per-job overhead
-sentences = ["First sentence.", "Second sentence.", "Third sentence."]
-for sentence in sentences:
-    job = client.voice.generate_speech(
-        voice_identifier="aura", 
-        input_text=sentence,
-        audio_format="mp3"
-    )
 ```
+
+Characters cost the same either way, but each API wallet request has a $0.01 minimum. Send short sentences together rather than one request per sentence.
 
 ### Caching Strategy
 
@@ -1209,42 +921,20 @@ for sentence in sentences:
 import hashlib
 import os
 import requests
-import time
 
-def get_cached_audio(text, voice_identifier, cache_dir="audio_cache"):
-    # Create cache key from text and voice identifier
-    cache_key = hashlib.md5(f"{text}_{voice_identifier}".encode()).hexdigest()
-    cache_file = os.path.join(cache_dir, f"{cache_key}.mp3")
-
-    if os.path.exists(cache_file):
-        with open(cache_file, "rb") as f:
+def get_cached_audio(text, voice_id, cache_dir="audio_cache"):
+    key = hashlib.sha256(f"{text}_{voice_id}".encode()).hexdigest()
+    path = os.path.join(cache_dir, f"{key}.mp3")
+    if os.path.exists(path):
+        with open(path, "rb") as f:
             return f.read()
 
-    # Generate new audio using job-based API
-    job = client.voice.generate_speech(
-        voice_identifier=voice_identifier,
-        input_text=text,
-        audio_format="mp3"
-    )
-    
-    # Wait for completion
-    while True:
-        status = client.voice.get_job_status(job.job_id)
-        if status['status'] == 'completed':
-            # Download audio
-            audio_response = requests.get(status['output_url'])
-            audio_data = audio_response.content
-            
-            # Cache the result
-            os.makedirs(cache_dir, exist_ok=True)
-            with open(cache_file, "wb") as f:
-                f.write(audio_data)
-            
-            return audio_data
-        elif status['status'] == 'failed':
-            raise Exception(f"Audio generation failed: {status.get('error_message')}")
-        
-        time.sleep(2)
+    result = client.voice.generate_speech(voice_id=voice_id, text=text, wait_for_completion=True)
+    audio = requests.get(result["output_url"]).content
+    os.makedirs(cache_dir, exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(audio)
+    return audio
 ```
 
 ## Error Handling
@@ -1279,86 +969,38 @@ def get_cached_audio(text, voice_identifier, cache_dir="audio_cache"):
 ### Robust Error Handling
 
 ```python
-import time
 import random
-import requests
-from requests.exceptions import HTTPError
+import time
 
-def generate_speech_with_retry(text, voice_identifier, max_retries=3):
+from audiopod import APIError, AuthenticationError, InsufficientBalanceError, RateLimitError
+
+def generate_with_retry(text, voice_id, max_retries=3):
     for attempt in range(max_retries):
         try:
-            # Create generation job
-            job = client.voice.generate_speech(
-                voice_identifier=voice_identifier,
-                input_text=text,
-                audio_format="mp3"
-            )
-            
-            # Monitor job with retry logic for status checks
-            while True:
-                try:
-                    status = client.voice.get_job_status(job.job_id)
-                    
-                    if status['status'] == 'completed':
-                        # Download and return audio
-                        audio_response = requests.get(status['output_url'])
-                        audio_response.raise_for_status()
-                        return audio_response.content
-                    elif status['status'] == 'failed':
-                        raise Exception(f"Job failed: {status.get('error_message')}")
-                    
-                    time.sleep(2)  # Wait before checking again
-                    
-                except HTTPError as e:
-                    if e.response.status_code == 429:
-                        # Rate limit on status check - wait longer
-                        time.sleep(5)
-                        continue
-                    else:
-                        raise
+            job = client.voice.generate_speech(voice_id=voice_id, text=text)
+            break
+        except RateLimitError:
+            time.sleep(2 ** attempt + random.random())
+    else:
+        raise RuntimeError("Still rate limited after retries")
 
-        except HTTPError as e:
-            if e.response.status_code == 429:  # Rate limit
-                # Exponential backoff with jitter
-                delay = (2 ** attempt) + random.uniform(0, 1)
-                print(f"Rate limited, retrying in {delay:.1f}s (attempt {attempt + 1})")
-                time.sleep(delay)
-                continue
-            elif e.response.status_code == 400:
-                # Bad request - don't retry
-                print(f"Bad request: {e.response.text}")
-                raise e
-            elif e.response.status_code == 402:
-                # Insufficient credits - don't retry
-                print("Insufficient credits")
-                raise e
-            elif e.response.status_code == 404:
-                # Voice not found - don't retry
-                print(f"Voice not found: {voice_identifier}")
-                raise e
-            else:
-                # Other errors - retry with delay
-                print(f"Error {e.response.status_code}, retrying...")
-                time.sleep(1)
-                continue
-        except Exception as e:
-            print(f"Unexpected error: {e}")
-            time.sleep(1)
-            continue
+    # Poll outside the retry, so a slow job is never started (or charged) twice
+    while True:
+        status = client.voice.get_job_status(job["job_id"])
+        if status["status"].lower() == "completed":
+            return status["output_url"]
+        if status["status"].lower() == "failed":
+            raise RuntimeError(status.get("error_message"))
+        time.sleep(2)
 
-    raise Exception("Max retries exceeded")
-
-# Usage example
 try:
-    audio_data = generate_speech_with_retry(
-        text="Hello, this is a test with retry logic.",
-        voice_identifier="aura"
-    )
-    with open("output.mp3", "wb") as f:
-        f.write(audio_data)
-    print("Audio generated successfully with retry logic")
-except Exception as e:
-    print(f"Failed to generate audio: {e}")
+    print(generate_with_retry("Hello, this is a test.", "aura"))
+except AuthenticationError:
+    print("Check AUDIOPOD_API_KEY")
+except InsufficientBalanceError:
+    print("Top up the API wallet")
+except APIError as e:  # for example bad text or an unknown voice
+    print(f"Request failed: {e}")
 ```
 
 ## Pricing

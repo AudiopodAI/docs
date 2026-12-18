@@ -31,7 +31,7 @@ mintlify dev
 ## Key Features
 
 - **CLI-first onboarding**: Developers can register, verify, and create API keys entirely via cURL
-- **Pay-as-you-go pricing**: $1 = 7,500 credits, no subscription required for API access
+- **Pay-as-you-go pricing**: API calls are priced in USD from a prepaid wallet, with no subscription and no monthly minimum
 - **SDKs + MCP**: Python, Node.js, a CLI, and an MCP server for AI agent integrations
 - **LLM integration**: Code blocks can be copied directly into any AI coding assistant
 - **Interactive API playground**: Test endpoints directly in the docs

@@ -1,7 +1,7 @@
 ---
 title: "Speaker separation best practices"
 sidebarTitle: "Speaker separation"
-description: "Choosing diarize, extract or separate, speaker counts, crosstalk handling and transcripts."
+description: "Choosing diarize or extract, speaker counts, crosstalk handling and transcripts."
 ---
 
 How to get clean, correctly split speakers from AudioDiarize, AudioPod's speaker separation: pick the right job, tell it how many speakers to expect, and start from a clean recording.
@@ -10,7 +10,6 @@ How to get clean, correctly split speakers from AudioDiarize, AudioPod's speaker
 
 - **Diarize** (`POST /api/v1/speaker/diarize`) returns a timeline of who spoke when. No audio files.
 - **Extract** (`POST /api/v1/speaker/extract`) returns one audio file per speaker, plus the timeline. Use it for interviews, podcasts and meetings where people take turns.
-- **Separate** (`POST /api/v1/speaker/separate`) pulls apart voices that talk at the same time, such as heavy crosstalk or a duet. Use it only when the voices truly overlap; for turn-taking, Extract gives better results.
 
 Each takes a file upload or a `url`. Extract also takes an `upload_id` from `POST /api/v1/uploads/presign`, which is the way to send large files.
 
@@ -43,16 +42,9 @@ Don't: leave the count out on a panel where two guests sound alike. Similar voic
 - `duplicate` leaves the overlapping audio in every track it belongs to.
 - `exclusive` keeps it only in the main speaker's track.
 
-## Separate: overlapping voices
-
-- `num_voices` accepts 2 to 4, but separation pulls apart two voices. With 3 or 4, the extra tracks can come back silent. Use `num_voices=2`.
-- `mode`: `extract_vocals_first` (the default) isolates the voices from music first, best for songs and anything with a backing track. `voice_only` is for speech with no music. An unknown `mode` returns an error.
-- `model` sets the quality: `fast` (the default) or `high-quality`, which separates more cleanly and takes longer. `balanced` is still accepted and runs as `fast`. An unknown value returns an error.
-- The output is made for clarity, for transcribing or review, not for broadcast-quality audio.
-
 ## Transcripts
 
-- Set `include_transcription=true` on Extract or Separate to get a speaker-labeled transcript with timestamps. It does not change what the job costs.
+- Set `include_transcription=true` on Extract to get a speaker-labeled transcript with timestamps. It does not change what the job costs.
 - That transcript works best for English and other major European languages. For other languages, or for accuracy tiers and language settings, run [AudioTranscribe](https://docs.audiopod.ai/guides/speech-to-text) on each speaker's file.
 
 ## Repeats and retries

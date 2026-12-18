@@ -225,6 +225,10 @@ while :; do
 done
 echo "$P" | jq '.chapters[] | {id, chapter_number, title}'
 
+# 3c. Confirm you hold the audio rights, once per book. Narration and export
+#     return 400 RIGHTS_NOT_ATTESTED until you do.
+curl -s -X POST "$AP/audiobook/projects/$PID/rights-attestation" -H "X-API-Key: $AUDIOPOD_API_KEY"
+
 # 4. Narrate the whole project with a voice (omit chapter_ids/paragraph_ids = everything)
 curl -s -X POST "$AP/audiobook/projects/$PID/narration/batch" \
   -H "X-API-Key: $AUDIOPOD_API_KEY" -H "Content-Type: application/json" \
