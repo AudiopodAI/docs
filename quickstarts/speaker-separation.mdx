@@ -180,14 +180,13 @@ You pay for the length of the recording, not per speaker. A two-person and a fiv
 ## When to use something else
 
 - **You only need labels or timestamps.** `POST /api/v1/speaker/diarize` returns a timeline with no audio files. Transcription with speaker labels is cheaper still.
-- **Two voices talk over each other the whole time**, like a duet. Use `POST /api/v1/speaker/separate`.
 - **You want vocals out of a song.** Use [stem separation](/quickstarts/stem-separation).
 
 ## Tips
 
 - Heavy background noise can be mistaken for another speaker. Run [noise reduction](/quickstarts/noise-reduction) first.
 - Add `include_transcription=true` for a speaker-labelled transcript in the same job.
-- For files over 500 MB, upload with `POST /api/v1/uploads/presign` and send `upload_id` instead of `file`.
+- For files over 500 MB, call `POST /api/v1/uploads/presign` with `service` set to `speaker_extraction`, `PUT` the file to the link it returns, then send `upload_id` instead of `file`.
 - Sending the same file with the same options while the first job is still running returns that job, with `duplicate_of: true`, and is not charged again.
 - Rather not poll? Register a [webhook](/account/webhooks).
 

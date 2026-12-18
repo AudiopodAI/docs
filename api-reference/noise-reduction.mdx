@@ -273,7 +273,7 @@ Use traditional spectral subtraction for specific noise types and fine control.
   <Tab title="Python">
     ```python
     with open("recording_with_hum.wav", "rb") as audio_file:
-    response = requests.post(
+        response = requests.post(
             "https://api.audiopod.ai/api/v1/denoiser/spectral/denoise",
             headers={"X-API-Key": api_key},
             data={

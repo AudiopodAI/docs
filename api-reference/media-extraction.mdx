@@ -470,7 +470,7 @@ Get all download jobs for the authenticated user.
     ```python
     response = requests.get(
         "https://api.audiopod.ai/api/v1/video/video-download/jobs",
-        headers={"X-API-Key": api_key"},
+        headers={"X-API-Key": api_key},
         params={
             "status": "COMPLETED",     # Filter by status
             "platform": "youtube",     # Filter by platform
