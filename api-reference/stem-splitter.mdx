@@ -154,14 +154,18 @@ with `exclude_stems`).
 
 `lead_vocal` · `backing_vocal` · `male_vocal` · `female_vocal`
 
-**Instruments — Creator and above (34)**
+**Instruments — available on every plan including Basic (8)**
 
-`acoustic_guitar` · `electric_guitar` · `lead_guitar` · `rhythm_guitar` ·
-`bagpipes` · `banjo` · `bassoon` · `brass` · `braam` · `celesta` · `cello` ·
-`choir` · `clarinet` · `double_bass` · `flute` · `french_horn` · `fx` · `harp` ·
-`harmonica` · `keys` · `mandolin` · `oboe` · `organ` · `percussion` ·
-`plucked_strings` · `strings` · `saxophone` · `trombone` · `trumpet` · `tuba` ·
-`viola` · `violin` · `woodwind` · `xylophone`
+`acoustic_guitar` · `electric_guitar` · `strings` · `brass` · `woodwind` ·
+`keys` · `percussion` · `fx`
+
+**Instruments — Creator and above (26)**
+
+`lead_guitar` · `rhythm_guitar` · `bagpipes` · `banjo` · `bassoon` · `braam` ·
+`celesta` · `cello` · `choir` · `clarinet` · `double_bass` · `flute` ·
+`french_horn` · `harp` · `harmonica` · `mandolin` · `oboe` · `organ` ·
+`plucked_strings` · `saxophone` · `trombone` · `trumpet` · `tuba` · `viola` ·
+`violin` · `xylophone`
 
 <Warning>
 Requesting a Creator-tier stem with a Basic key is rejected. Check `allowed` on
@@ -679,7 +683,7 @@ Different output groups add together. Selecting one or both outputs within a voc
 
 All four vocal specialties total **$0.30/min on the API** or **1,980 Studio credits/min**. Adding core instruments totals **$0.40/min** or **2,640 Studio credits/min**. These are separate payment systems; API dollars are not a conversion of subscription credits.
 
-Creator unlocks specialty vocals and the instrument catalog. Pro and Studio provide larger credit allowances; detailed decomposition presets require Pro. All public plans meter usage.
+Basic includes eight instruments from the catalog; Creator unlocks specialty vocals and the full instrument catalog. Pro and Studio provide larger credit allowances; detailed decomposition presets require Pro. All public plans meter usage.
 
 Read `GET /api/v1/stem-extraction/pricing` for the current group rate card. For credit-funded Studio jobs, `POST /api/v1/stem-extraction/quote` returns the measured duration, each group's price and the complete total. It does not quote API-wallet jobs. Studio quotes round duration up to whole seconds, then round the total down to whole credits; minimum charges apply. Group line items sum to that total and can differ by one credit due to allocation rounding.
 
