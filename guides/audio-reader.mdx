@@ -44,7 +44,8 @@ Call `POST /api/v1/reader/estimate` with the same `url` or `content` and `voice`
 ## Publish and embed
 
 - Create the job with `POST /api/v1/reader/generate`, then check `GET /api/v1/reader/{job_id}` until it completes.
-- Each finished article has a share page and an embed code for your site. Set `show_branding: false` to hide AudioPod branding on the player.
+- Finished articles are private. Call `POST /api/v1/reader/{job_id}/share` to get a public link, `share_url`. Anyone with the link can listen.
+- To embed the player on your site, put `share_url` with `?embed=1` added in an iframe. Set `show_branding: false` to hide AudioPod branding on the player.
 - Set `webhook_url` to get a `job.completed` notification with the audio and embed links when the audio is ready. The notification is sent once, so also poll the job if you depend on it.
 
 Credits and plans: see [audiopod.ai/pricing](https://audiopod.ai/pricing).
