@@ -126,6 +126,7 @@ reserved on creation and refunded automatically if processing fails.
   "audio_url": null,
   "embed_url": null,
   "embed_html": null,
+  "share_url": null,
   "audio_duration_seconds": null,
   "created_at": "2026-07-09T10:30:00Z",
   "completed_at": null
@@ -139,8 +140,8 @@ GET /api/v1/reader/{job_id}
 X-API-Key: {api_key}
 ```
 
-Poll until `status` is `completed`; the response then carries `audio_url`,
-`audio_duration_seconds`, and `embed_url` / `embed_html` for embedding.
+Poll until `status` is `completed`; the response then carries `audio_url`
+and `audio_duration_seconds`. To embed it, [share the article](#share-an-article).
 
 ## List Jobs
 
@@ -151,14 +152,34 @@ X-API-Key: {api_key}
 
 Returns a paginated list of your reader jobs.
 
-## Public Share Page
+## Share an Article
 
-Fetch the minimal, unauthenticated view for a shared job — safe to call without
-a key. It exposes only what the share link already implies (title, audio URL,
-duration), never the source URL, content, or any internals.
+Finished articles are private. Create a public link when you want others to
+listen; sharing again returns the same link. The call answers `409` until the
+audio is ready.
 
 ```http
-GET /api/v1/reader/public/{job_id}
+POST /api/v1/reader/{job_id}/share
+X-API-Key: {api_key}
+```
+
+**Response:**
+
+```json
+{
+  "share_url": "https://audiopod.ai/r/{share_token}",
+  "share_token": "{share_token}"
+}
+```
+
+Anyone with the link can listen, no account needed. To embed the player, put
+`share_url` with `?embed=1` added in an iframe. The job responses above also
+carry `share_url`; it is `null` until you share.
+
+To read a shared article from your own code, no key needed:
+
+```http
+GET /api/v1/reader/public/{share_token}
 ```
 
 **Response:**
@@ -166,13 +187,15 @@ GET /api/v1/reader/public/{job_id}
 ```json
 {
   "id": 4210,
-  "status": "completed",
+  "status": "COMPLETED",
   "title": "My Article",
   "audio_url": "https://media.audiopod.ai/...",
   "audio_duration_seconds": 372,
   "show_branding": true
 }
 ```
+
+Links made before articles became private end in a number and keep working.
 
 ## Delete a Job
 
